@@ -209,8 +209,15 @@ def build(out_dir, *, seed: int = 42, fs: int = 8000, quick: bool = False) -> di
     _write_truth(sc_d, truth_d)
 
     # ---- Scenario E: weak ENF ----
+    # -32 dB ENF-to-noise is NOT weak for a narrowband tracker: at fs=8000 with a
+    # ~1 Hz resolution band the processing gain is ~36 dB per 1 s frame plus ~15 dB
+    # of averaging over 240 s, so the measured narrowband SNR was 23.2/19.4/15.5 dB
+    # at -32 dB (usable: 15 dB above the 8 dB gate, and the recovered trace matched
+    # the true interval with rho = 0.985).  -48/-52/-56 dB lands at 7.5/5.9/5.1 dB,
+    # i.e. below the 8 dB usability gate, which is what "weak ENF" means in the
+    # contract's own terms (QualityConfig.snr_usable_db / snr_weak_db).
     audio_params_e = AudioSynthParams(fs_hz=float(fs), harmonics=[
-        HarmonicSpec(2, -32.0), HarmonicSpec(3, -36.0), HarmonicSpec(4, -40.0),
+        HarmonicSpec(2, -48.0), HarmonicSpec(3, -52.0), HarmonicSpec(4, -56.0),
     ])
     samples_e, _ = synthesize_enf_audio(f0_a, audio_params_e,
                                         duration_s=scenario_duration_s, seed=seed)
