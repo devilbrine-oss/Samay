@@ -156,7 +156,9 @@ def test_input_not_mutated():
     tr = _trace(_signal(40))
     f0, v0, t0 = tr.freq_hz.copy(), tr.valid.copy(), tr.t_s.copy()
     prepare_trace(tr, _Cfg(detrend="linear", standardize=True))
-    np.testing.assert_array_equal(tr.freq_hz, f0, equal_nan=True)
+    assert np.array_equal(np.isnan(tr.freq_hz), np.isnan(f0))
+    finite = np.isfinite(f0)
+    np.testing.assert_array_equal(tr.freq_hz[finite], f0[finite])
     np.testing.assert_array_equal(tr.valid, v0)
     np.testing.assert_array_equal(tr.t_s, t0)
 
