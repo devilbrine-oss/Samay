@@ -195,10 +195,22 @@ def compute_quality(
     else:
         quality_class = "unusable"
 
-    # ---- ENF detection (constant-peak rejection)
+    # ---- ENF detection (constant-peak rejection + harmonic agreement)
     enf_detected = False
     const_peak_reason: str | None = None
-    for k in sorted(products.keys()):
+    # Peaks that the individual harmonics disagree about are not one fundamental:
+    # ENF is a single f0 whose harmonics move together.  Without this, noise peaks
+    # near the nominal centres (D_no_enf: speech-like noise, harmonic
+    # disagreement 100% of frames) were reported as enf_detected = True.
+    harmonics_agree = True
+    if fusion is not None and fusion.disagreement_mask.size > 0:
+        harmonics_agree = float(fusion.disagreement_mask.mean()) <= 0.2
+    if not harmonics_agree:
+        const_peak_reason = (
+            "peaks present but the harmonics disagree on the fundamental "
+            f"({float(fusion.disagreement_mask.mean()) * 100:.1f}% of frames)"
+        )
+    for k in ([] if not harmonics_agree else sorted(products.keys())):
         p = products[k]
         snr_med = _safe_nanmedian(p.snr_db)
         valid_frac = float(p.valid.mean()) if p.valid.size > 0 else 0.0

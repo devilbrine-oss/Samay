@@ -40,6 +40,27 @@ from app.dsp.types import AudioData, DataKind
 
 logger = logging.getLogger(__name__)
 
+
+class AudioDecodeError(RuntimeError):
+    """The container cannot be decoded completely (mapped to DECODE_FAILURE).
+
+    A truncated file is NOT silently analysed: libsndfile derives the frame count
+    from the available bytes, so a cut-off recording would otherwise decode to a
+    shorter clip and be examined as if it were complete.
+    """
+
+
+def _declared_container_size(path: Path) -> Optional[int]:
+    """Total container size declared by the RIFF header, or None if not RIFF/WAVE."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(12)
+    except OSError:
+        return None
+    if len(head) < 12 or head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+        return None
+    return int.from_bytes(head[4:8], "little") + 8
+
 # Contract-fixed limits (B3-Q spec / CONTRACTS 2.3). These are NOT tunables:
 # app/physics/config.py deliberately has no loader knobs.
 MIN_SAMPLE_RATE_HZ: float = 1000.0
@@ -185,6 +206,12 @@ def load_audio(
         raise FileNotFoundError(f"audio file not found: {src}")
     if not src.is_file():
         raise ValueError(f"audio path is not a file: {src}")
+
+    declared = _declared_container_size(src)
+    if declared is not None and src.stat().st_size < declared:
+        raise AudioDecodeError(
+            f"truncated audio container: {src.stat().st_size} of {declared} bytes present"
+        )
 
     info = sf.info(str(src))
     if float(info.samplerate) < MIN_SAMPLE_RATE_HZ:
