@@ -173,6 +173,7 @@ def render_markdown(card: dict) -> str:
               "## Versions and seed", *_format_block(card.get("versions", {})),
               f"- seed: {card.get('seed')}", ""]
     small = card.get("small_sample_metrics", [])
-    lines += ["## Metrics computed on fewer than 30 samples",
-              *(f"- {name}" for name in small) if small else "- none", ""]
+    lines += ["## Metrics computed on fewer than 30 samples"]
+    lines += [f"- {name}" for name in small] if small else ["- none"]
+    lines += [""]
     return "\n".join(lines)
