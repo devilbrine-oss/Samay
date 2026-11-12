@@ -34,23 +34,14 @@ def rng() -> np.random.Generator:
 def tmp_data_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Redirect all data paths into a temporary directory.
 
-    Sets ``SAMAY_DATA_ROOT`` *and* patches the already-imported module constants
-    (they are evaluated at import time), then creates the directory layout.
-    Yields the temporary data root; monkeypatch restores everything on teardown.
+    Only the ``SAMAY_DATA_ROOT`` environment variable is set: paths are resolved
+    at call time, so no module constants need patching. Yields the temporary data
+    root; monkeypatch restores the environment on teardown.
     """
     root = tmp_path / "samay_data"
     root.mkdir(parents=True, exist_ok=True)
-    datasets = root / "datasets"
 
     monkeypatch.setenv(paths.ENV_DATA_ROOT, str(root))
-    monkeypatch.setattr(paths, "DATA_ROOT", root)
-    monkeypatch.setattr(paths, "DATASETS_DIR", datasets)
-    monkeypatch.setattr(paths, "RESULTS_DIR", datasets / "results")
-    monkeypatch.setattr(paths, "REFERENCE_DIR", datasets / "reference")
-    monkeypatch.setattr(paths, "SYNTHETIC_DIR", datasets / "synthetic")
-    monkeypatch.setattr(paths, "ORIGINAL_DIR", datasets / "original")
-    monkeypatch.setattr(paths, "MANIPULATED_DIR", datasets / "manipulated")
-    monkeypatch.setattr(paths, "MODELS_DIR", root / "models")
     paths.ensure_dirs()
     yield root
 
