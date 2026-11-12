@@ -1,0 +1,92 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { useAnalysis } from "@/lib/useAnalysis";
+import type { DataKind } from "@/lib/schemas";
+import { DataKindBadge } from "@/components/DataKindBadge";
+import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
+import { LimitationsPanel } from "@/components/LimitationsPanel";
+import { PlaceholderBanner } from "@/components/PlaceholderBanner";
+import { SkeletonCard } from "@/components/Skeleton";
+import { EditTimeline } from "@/components/edits/EditTimeline";
+import { CusumPlot } from "@/components/edits/CusumPlot";
+import { EventTable } from "@/components/edits/EventTable";
+
+export default function EditsPage(): JSX.Element {
+  const { edits, extraction, final, loading, error, refetch } = useAnalysis();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const firstId = edits?.events[0]?.event_id ?? null;
+  useEffect(() => {
+    setSelectedId((current) => {
+      if (!edits) return null;
+      if (current && edits.events.some((e) => e.event_id === current)) return current;
+      return firstId;
+    });
+  }, [edits, firstId]);
+
+  const durationS = useMemo(() => {
+    const fromAudio = extraction?.audio.duration_s;
+    if (typeof fromAudio === "number" && fromAudio > 0) return fromAudio;
+    const series = edits?.series?.t_s ?? [];
+    const lastSeries = series.length > 0 ? series[series.length - 1] : 0;
+    const lastEvent = (edits?.events ?? []).reduce((m, e) => Math.max(m, e.time_end_s), 0);
+    return Math.max(lastSeries, lastEvent, 1);
+  }, [extraction?.audio.duration_s, edits]);
+
+  if (error) return <ErrorState message={error} onRetry={refetch} />;
+
+  if (loading && !edits) {
+    return (
+      <div className="space-y-4" aria-busy="true" aria-label="Loading edit review">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
+  }
+
+  if (!edits) {
+    return (
+      <EmptyState title="No edit review yet">
+        Edit detection runs after a reference match. Open an analysis that reached the edit-review stage.
+      </EmptyState>
+    );
+  }
+
+  const kind: DataKind = extraction?.audio.data_kind ?? final?.data_provenance.audio ?? "measured";
+  const selectedEvent = edits.events.find((e) => e.event_id === selectedId) ?? null;
+  const limitations = Array.from(new Set([...(final?.limitations ?? []), ...edits.limitations]));
+
+  return (
+    <div className="space-y-4">
+      <PlaceholderBanner kind={final?.data_provenance.audio ?? kind} />
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Edit Review</h1>
+          <p className="text-sm text-muted">
+            Candidate discontinuities for human review — thresholds and false-alarm behaviour are provisional.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-[11px]">
+          <span className="rounded-full border border-border px-2.5 py-1 font-mono text-muted">
+            {edits.events.length} event{edits.events.length === 1 ? "" : "s"}
+          </span>
+          <DataKindBadge kind={kind} />
+        </div>
+      </div>
+
+      <EditTimeline
+        edits={edits}
+        durationS={durationS}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        kind={kind}
+      />
+      <CusumPlot edits={edits} selectedEvent={selectedEvent} kind={kind} />
+      <EventTable edits={edits} kind={kind} />
+      <LimitationsPanel items={limitations} />
+    </div>
+  );
+}
