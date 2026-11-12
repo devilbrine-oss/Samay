@@ -16,7 +16,7 @@ from typing import Optional
 
 import numpy as np
 
-from app.dsp.frequency import stft_frames  # noqa: F401  (re-exported for tests)
+from app.dsp.spectral import stft_frames  # noqa: F401  (re-exported for tests)
 from app.dsp.harmonics import HarmonicProduct, extract_harmonic
 from app.dsp.fusion import FusionResult, fuse_harmonics
 from app.dsp.quality import compute_quality
