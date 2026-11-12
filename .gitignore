@@ -40,18 +40,22 @@ Thumbs.db
 .env.*.local
 
 # ---------------- SAMAY data (never commit audio / results / models) ----------------
-datasets/reference/*
-datasets/original/*
-datasets/manipulated/*
-datasets/synthetic/*
-datasets/results/*
+data/reference/*
+data/synthetic/*
+data/results/*
+data/uploads/*
+data/models/*
+data/evidence/*
+data/reports/*
 models/*.joblib
 models/*.pkl
 
-# keep directory placeholders tracked
-!datasets/reference/.gitkeep
-!datasets/original/.gitkeep
-!datasets/manipulated/.gitkeep
-!datasets/synthetic/.gitkeep
-!datasets/results/.gitkeep
+# keep directory placeholders tracked (the tree is data/{reference,synthetic,results,uploads})
+!data/reference/.gitkeep
+!data/synthetic/.gitkeep
+!data/results/.gitkeep
+!data/uploads/.gitkeep
+!data/models/.gitkeep
+!data/evidence/.gitkeep
+!data/reports/.gitkeep
 !models/.gitkeep
