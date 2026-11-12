@@ -306,6 +306,11 @@ def _resolve_reference_dir(scenario_dir: Path, root: Path, truth: dict) -> Optio
                      root / "reference" / str(name)):
             if path.is_dir() and (any(path.glob("*.json")) or any(path.glob("*.bin"))):
                 return path
+    # build_dataset writes ONE raw session in place: <synthetic>/reference/
+    # {manifest.json, blocks.jsonl, samples.bin} — there is no session subdirectory.
+    for path in (root / "synthetic" / "reference", root / "reference"):
+        if (path / "manifest.json").is_file():
+            return path
     for path in sorted(scenario_dir.iterdir()):
         if path.is_dir() and (path / "manifest.json").is_file():
             return path
