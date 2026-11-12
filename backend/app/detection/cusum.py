@@ -25,6 +25,7 @@ into the alarm.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 
@@ -115,6 +116,39 @@ def cusum_two_sided(r: np.ndarray, *, k: float, h: float) -> CusumResult:
         onset.append(int(alarm_onset))
 
     return CusumResult(s_pos=s_pos, s_neg=s_neg, alarms=alarms, onset_idx=onset)
+
+
+def long_run_sigma(r: np.ndarray, *, block: Optional[int] = None, max_scale: float = 20.0) -> float:
+    """Variance-inflation factor of a non-IID series (>= 1).
+
+    The CUSUM threshold ``h`` is calibrated for IID unit-variance increments.
+    A smooth frequency trace has strongly autocorrelated first differences, whose
+    long-run variance is ``sigma^2 * s^2`` with ``s`` = this function; dividing the
+    increments by ``s`` restores the IID scale the threshold assumes.
+
+    Estimated from the spread of block means against the IID expectation
+    ``sd/sqrt(block)`` (so it is an effective-sample-size estimate, not an AR(1)
+    assumption).  Returns 1.0 for short or white series; the result is clipped to
+    ``[1, max_scale]`` so a degenerate trace cannot zero the detector.
+    """
+    rr = np.asarray(r, dtype=np.float64)
+    rr = rr[np.isfinite(rr)]
+    n = rr.size
+    if n < 8:
+        return 1.0
+    size = int(block) if block is not None else max(10, n // 8)
+    n_blocks = n // size
+    if n_blocks < 3:
+        return 1.0
+    sd = float(rr.std(ddof=1))
+    if not np.isfinite(sd) or sd <= 0.0:
+        return 1.0
+    means = rr[: n_blocks * size].reshape(n_blocks, size).mean(axis=1)
+    se = float(means.std(ddof=1))
+    if not np.isfinite(se) or se <= 0.0:
+        return 1.0
+    scale = se / (sd / np.sqrt(size))
+    return float(min(max(scale, 1.0), max_scale))
 
 
 def false_alarm_rate_per_min(

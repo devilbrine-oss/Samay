@@ -33,7 +33,7 @@ from typing import Optional
 
 import numpy as np
 
-from app.detection.cusum import cusum_two_sided
+from app.detection.cusum import cusum_two_sided, long_run_sigma
 from app.detection.frequency_changes import (
     first_difference,
     jump_candidates,
@@ -218,7 +218,14 @@ def detect_edits_array(
         )
 
     # ------------------------------------------------------------------ detector (b): CUSUM
-    cusum = cusum_two_sided(r, k=cfg.cusum_k, h=cfg.cusum_h)
+    # The CUSUM's ARL0 (and hence h) assumes IID unit-variance increments.  Real
+    # ENF first differences are NOT iid: the wander is smooth, so their lag-1
+    # autocorrelation is ~0.97 and the long-run variance is ~50x the sample
+    # variance.  Dividing by that inflation factor restores the scale the
+    # threshold was calibrated for — without it, ordinary wander drifts the
+    # statistic far past h on clean audio (measured seg_max = 34 at h = 8 on the
+    # clean A_original clip, i.e. a false EDIT_INDICATORS on every scenario).
+    cusum = cusum_two_sided(r / long_run_sigma(r), k=cfg.cusum_k, h=cfg.cusum_h)
     for (start, end), _onset in zip(cusum.alarms, cusum.onset_idx):
         seg_pos = cusum.s_pos[start : end + 1]
         seg_neg = cusum.s_neg[start : end + 1]
