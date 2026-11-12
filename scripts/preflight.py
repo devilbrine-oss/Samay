@@ -204,12 +204,14 @@ def check_backend(checks: Checklist, entries: list[dict]) -> None:
     except Exception as exc:  # noqa: BLE001
         checks.record("backend imports", False, str(exc))
         return
-    routes = [getattr(r, "path", "") for r in getattr(fastapi_app, "routes", [])]
+    # app.routes keeps included routers as a single nested entry, so discovery has
+    # to read the flattened OpenAPI paths instead of walking app.routes.
+    routes = sorted(fastapi_app.openapi().get("paths", {}))
     health = next((p for p in routes if "health" in p), "/api/health")
     examine = next((p for p in routes if "examine" in p and "{" not in p), None)
-    status_tpl = next((p for p in routes if "{" in p and ("analysis" in p or "status" in p)
-                       and "artifact" not in p), None)
+    status_tpl = next((p for p in routes if "{" in p and ("jobs" in p or "status" in p)), None)
     artifacts_tpl = next((p for p in routes if "{" in p and "artifact" in p), None)
+    final_tpl = next((p for p in routes if "{" in p and p.endswith("/final")), None)
     with TestClient(fastapi_app) as client:
         response = client.get(health)
         checks.record(f"GET {health}", response.status_code == 200, str(response.status_code))
@@ -218,11 +220,17 @@ def check_backend(checks: Checklist, entries: list[dict]) -> None:
                           f"routes not discovered (examine={examine}, status={status_tpl})")
             return
         truth = entries[0]["truth"]
-        from tests.e2e.conftest import _resolve_audio, claim_from_truth
+        from tests.e2e.conftest import _resolve_audio, _resolve_reference_csv, claim_from_truth
+        from app.core.paths import get_data_root
 
         audio = _resolve_audio(entries[0]["path"].parent, truth)
+        reference = _resolve_reference_csv(entries[0]["path"].parent, get_data_root(), truth)
         claim = claim_from_truth(truth)
-        payload = {"audio_path": str(audio), "claimed_interval_utc": list(claim) if claim else None}
+        payload = {
+            "audio_path": str(audio),
+            "reference_source": "" if reference is None else str(reference),
+            "claimed_interval_utc": list(claim) if claim else None,
+        }
         created = client.post(examine, json=payload)
         ok = created.status_code in (200, 201, 202)
         checks.record(f"POST {examine}", ok, f"{created.status_code} {created.text[:160]}")
@@ -242,8 +250,9 @@ def check_backend(checks: Checklist, entries: list[dict]) -> None:
             time.sleep(0.5)
         checks.record(f"GET {status_url} reaches a terminal state",
                       final_state in ("completed", "inconclusive", "failed"), str(final_state))
-        if artifacts_tpl:
-            url = artifacts_tpl.format(analysis_id=analysis_id, id=analysis_id)
+        artifact_url = artifacts_tpl or final_tpl
+        if artifact_url:
+            url = artifact_url.format(analysis_id=analysis_id, id=analysis_id)
             got = client.get(url)
             checks.record(f"GET {url}", got.status_code == 200, str(got.status_code))
 
