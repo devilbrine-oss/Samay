@@ -171,12 +171,20 @@ def fuse_harmonics(
     fused_f0 = np.where(fused_valid, fused_f0, np.nan)
     fused_sigma = np.where(fused_valid, fused_sigma, np.nan)
 
-    # ---- mean weights
+    # ---- per-frame normalised weights (sum to 1 across harmonics where used)
+    # The raw weights above are relative precisions (1/σ² can be ~1e6); exposing them
+    # as "weights" made every consumer (fusion_weights, dashboards) see numbers that
+    # do not sum to 1. Normalise per frame for reporting only; the fused value and σ
+    # above are computed from the raw precisions, which is equivalent.
+    w_norm = np.zeros_like(w_mat)
+    if has_any.any():
+        w_norm[:, has_any] = w_mat[:, has_any] / w_sum[has_any]
+
     mean_weight: dict[int, float] = {}
     weights: dict[int, np.ndarray] = {}
     for i, k in enumerate(ks):
-        weights[k] = w_mat[i].copy()
-        tot = float(w_mat[i].sum())
+        weights[k] = w_norm[i].copy()
+        tot = float(w_norm[i].sum())
         mean_weight[k] = tot / n_frames if n_frames > 0 else 0.0
 
     return FusionResult(

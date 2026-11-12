@@ -57,7 +57,11 @@ def _synth_enf_audio(fs, duration_s, f_centre_hz, f_std_hz, tau_s, seed,
         sig_rms = float(np.sqrt(np.mean(x ** 2)))
         noise_rms = sig_rms * (10.0 ** (-float(noise_db) / 20.0))
         x += noise_rms * rng.standard_normal(n)
-    return x
+    # 0.6 + 0.35 + 0.2 = 1.15 full-scale: without this normalisation the "clean"
+    # scenario is genuinely clipped (6% of samples) and the quality gate is right to
+    # downgrade it. Scale to a realistic 0.9 peak so the fixture is what it claims.
+    peak = float(np.max(np.abs(x)))
+    return x * (0.9 / peak) if peak > 0 else x
 
 
 def _truth_on_grid(fs, duration_s, f_centre_hz, f_std_hz, tau_s, seed,

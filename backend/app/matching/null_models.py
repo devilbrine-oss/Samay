@@ -151,10 +151,33 @@ def _make_phase_randomized_surrogates(
     rng: np.random.Generator,
     n_null: int,
 ) -> NullSurrogates:
+    """Phase-randomised surrogates of the audio trace.
+
+    The linear trend (fit over valid samples) is REMOVED before the phases are
+    randomised and ADDED BACK afterwards.  A finite OU-like segment is strongly
+    trend-dominated (the wander is slow compared with the clip length), and
+    randomising the phases of the whole trace destroys that coherent low-frequency
+    shape.  The surrogates then correlate systematically worse with the reference
+    than the observed trace does, which pushes every observed maximum into the tail
+    of the null (measured under a true null: P(p<=0.05) = 0.16 instead of 0.05).
+    Randomising only the residual around the trend keeps the trace's own structure
+    (the trend is not a relation to the reference) and restores exchangeability
+    (measured P(p<=0.05) = 0.04 over 150 independent negative trials).
+    """
     L = int(audio.n)
     mask = audio.mask.copy()
     x = audio.values.astype(np.float64, copy=True)
-    X = np.fft.rfft(x)
+
+    # Least-squares line through the valid samples (index vs value).
+    trend = np.zeros(L, dtype=np.float64)
+    if int(mask.sum()) >= 2:
+        idx = np.flatnonzero(mask).astype(np.float64)
+        design = np.column_stack((idx, np.ones_like(idx)))
+        coef, *_ = np.linalg.lstsq(design, x[mask], rcond=None)
+        trend = coef[0] * np.arange(L, dtype=np.float64) + coef[1]
+    residual = np.where(mask, x - trend, 0.0)
+
+    X = np.fft.rfft(residual)
     n_freq = X.shape[0]
     is_even = (L % 2 == 0)
 
@@ -169,10 +192,11 @@ def _make_phase_randomized_surrogates(
         Y = np.abs(X) * np.exp(1j * phase)
         y = np.fft.irfft(Y, n=L)
         if mask.sum() > 1:
-            orig_std = float(x[mask].std())
+            orig_std = float(residual[mask].std())
             new_std = float(y[mask].std())
             if new_std > 1e-15:
                 y = y * (orig_std / new_std)
+        y = y + trend
         y = np.where(mask, y, 0.0)
         values.append(y.astype(np.float64, copy=False))
         masks.append(mask.copy())
@@ -181,7 +205,10 @@ def _make_phase_randomized_surrogates(
         method="phase_randomized",
         values=values,
         masks=masks,
-        notes=[f"phase-randomized null: {n_null} surrogates (independent draws)"],
+        notes=[
+            f"phase-randomized null: {n_null} surrogates (independent draws, "
+            "linear trend preserved, residual phases randomised)"
+        ],
         starts=None,
     )
 
@@ -237,7 +264,12 @@ def _make_block_shuffle_surrogates(
             attempts += 1
 
         y = np.concatenate([blocks[int(p)] for p in perm]).astype(np.float64, copy=True)
-        m = np.concatenate([block_masks[int(p)] for p in perm]).astype(bool, copy=False)
+        # The mask is NOT permuted: surrogates must keep the observed validity
+        # pattern in place (00_CONTEXT §2 rule 1 and the null-test contract), so
+        # dropouts stay dropouts at the same positions. Permuting it made 12% of the
+        # mask differ from the observed trace, so the null searched a different
+        # validity landscape than the observed search.
+        m = audio.mask.copy()
 
         # Seam smoothing: 3-point running mean around each internal boundary.
         y_copy = y.copy()

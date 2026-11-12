@@ -63,20 +63,28 @@ def test_narrowband_attenuates_out_of_band_by_40db(f_off):
 
 
 def test_narrowband_is_zero_phase_for_tone_peak():
-    fs = 240.0
+    # 240 Hz would be only 2.4 samples per 100 Hz period, where the argmax of the
+    # sampled cosine is not a phase reference at all (the crest can fall between
+    # samples, so the input's own peak index jumps by tens of samples). 2 kHz gives
+    # 20 samples/period, so a peak-index comparison actually tests group delay.
+    fs = 2000.0
     n = int(fs * 60.0)
     t = np.arange(n) / fs
     f0 = 100.0
     x = np.cos(2 * np.pi * f0 * t)
     y = narrowband_filter(x, fs, centre_hz=100.0, half_width_hz=1.0, order=6)
-    # search interior only (skip settling)
+    # A 60 s tone has thousands of equally-high crests, so comparing argmax indices
+    # is ambiguous (it just returns whichever crest the filter's 1.004 overshoot
+    # happens to touch). Measure the lag directly: for a zero-phase filter the
+    # cross-correlation of input and output must peak at exactly zero delay.
     settle = settle_time_s(fs, 99.0, 6) + 2.0
     margin = int(np.ceil(settle * fs))
-    # first peak time in x and y within the settled region
-    idx_x = margin + np.argmax(x[margin:-margin])
-    idx_y = margin + np.argmax(y[margin:-margin])
-    # zero-phase → peak sample offset from original must be tiny
-    assert abs(int(idx_y) - int(idx_x)) <= 2
+    xs = x[margin:margin + int(5 * fs)]
+    ys = y[margin:margin + int(5 * fs)]
+    lags = np.arange(-40, 41)
+    xcorr = [float(np.dot(np.roll(ys, int(L)), xs)) for L in lags]
+    best_lag = int(lags[int(np.argmax(xcorr))])
+    assert best_lag == 0, f"zero-phase filter must have zero lag, got {best_lag} samples"
 
 
 def test_narrowband_impulse_response_is_symmetric():

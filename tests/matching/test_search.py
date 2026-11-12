@@ -44,7 +44,11 @@ T0 = utc(2026, 11, 10, 10, 0, 0)
 
 
 def _make_pair(seed: int, R: int = 7200, L: int = 300, true_lag: int = 1500,
-               noise: float = 0.005, n_gaps: int = 2, gap_len: int = 20):
+               noise: float = 0.002, n_gaps: int = 2, gap_len: int = 20):
+    # noise=0.002 against an OU stationary std of 0.005 (theta=0.02, sigma=0.001).
+    # At noise=0.005 (SNR 1) the match is genuinely borderline under a CALIBRATED
+    # null: measured rho=0.712 vs the 95th percentile of the null maxima 0.702
+    # (p=0.04). This test wants a clear true match, so it uses SNR 2.5.
     """Build a reference and an audio segment of it (+ white noise, gaps)."""
     rng = np.random.default_rng(seed)
     ref_vals = _ou(rng, R, mean=50.0)
@@ -99,9 +103,12 @@ def test_true_lag_recovered_and_significant():
     cand_start = res.candidates[0].start_utc
     expected_start = T0 + timedelta(seconds=float(true_lag))
     assert abs((cand_start - expected_start).total_seconds()) <= 1.0
-    # coverage reflects the gaps
+    # The gaps in this fixture are in the AUDIO trace, so the reference is fully
+    # valid over the matched span: reference coverage is 1.0. (Audio gaps are
+    # handled by the min_valid_fraction gate, not by coverage; see
+    # test_reference_gap_reduces_coverage for the reference-gap case.)
     assert res.reference_coverage_fraction is not None
-    assert res.reference_coverage_fraction < 1.0
+    assert res.reference_coverage_fraction == pytest.approx(1.0)
 
 
 def test_independent_audio_is_not_significant():

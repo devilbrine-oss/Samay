@@ -24,13 +24,16 @@ A "no-detection" (gap) state is added to every frame with a fixed per-frame
 state cost ``gap_cost = jump_lambda``.  Transition costs:
 
     cand_i → cand_j   : jump_lambda · (Δf0 / (jump_sigma · step_s))²
-    any   → gap       : 0
-    gap   → any       : 0
+    any   → gap       : 0          (the gap state itself costs gap_cost per frame)
+    gap   → any       : gap_cost   (re-acquisition toll)
     gap   → gap       : 0
 
 The gap penalty per frame is therefore ``gap_cost``, well below the cost of
-a physically implausible jump (a 10σ jump costs 100·jump_lambda per frame),
-as required.  Ties during backtrack are broken towards the **lower
+a physically implausible jump (a 10σ jump costs 100·jump_lambda per frame).
+The gap→candidate toll matters: with a free gap→candidate transition the
+cheapest way to combine two strong but inconsistent peaks is to alternate
+through the gap (one gap frame per two frames = gap_cost/2 per frame), which
+made the tracker abandon a consistent weak track for a random stronger peak.  Ties during backtrack are broken towards the **lower
 frequency** predecessor (achieved by sorting candidates by frequency
 ascending inside the DP and placing the gap state last).
 
@@ -176,29 +179,39 @@ def track_viterbi(
             f_prev = freqs[t - 1]
             f_curr = freqs[t]
             prev_cost = dp_cost[t - 1]
-            prev_gap_cost = float(prev_cost[Cprev])
+            prev_gap_idx = Cprev  # the gap state is the LAST column of frame t-1
+            prev_gap_cost = float(prev_cost[prev_gap_idx])
 
-            # Candidate → gap (transition cost 0) and gap → gap (0)
+            # Candidate → gap and gap → gap both cost 0, so the gap state is
+            # always reachable for one gap_cost from the cheapest previous state.
             if Cprev > 0:
                 from_cands_best = float(np.min(prev_cost[:Cprev]))
                 if from_cands_best < prev_gap_cost:
                     back_to_gap = int(np.argmin(prev_cost[:Cprev]))
                     cost_to_gap = from_cands_best
                 else:
-                    back_to_gap = -1
+                    back_to_gap = prev_gap_idx
                     cost_to_gap = prev_gap_cost
             else:
-                back_to_gap = -1
+                back_to_gap = prev_gap_idx
                 cost_to_gap = prev_gap_cost
-            # gap state cost per frame
             c_curr[Ct] = gap_cost + cost_to_gap
             back_curr[Ct] = back_to_gap
 
-            # Candidate → candidate (jump penalty) or gap → candidate (free)
+            # Candidate → candidate (jump penalty) or gap → candidate (free).
+            # Back pointers always name a real column of the previous frame
+            # (candidate index or the gap column); the old -1 sentinel could not
+            # be backtracked and silently produced alternating gap frames.
             if Ct > 0:
                 base_em = emits_t  # (Ct,)
-                # from gap
-                cand_cost_from_gap = cost_to_gap  # == min over prev states
+                # Entering a candidate FROM the gap costs the same gap toll as leaving
+                # the signal. With a free gap→candidate transition the cheapest way to
+                # combine two strong-but-inconsistent peaks was to hop through the gap
+                # (one gap frame per two frames = gap_cost/2 per frame), i.e. the tracker
+                # abandoned a consistent weak track for a random stronger peak. Charging
+                # both directions makes an isolated dropout cost 2*gap_cost while never
+                # blocking a genuine re-acquisition (the emission must be lower).
+                cand_cost_from_gap = prev_gap_cost + gap_cost
                 if Cprev > 0:
                     # Δf0 in fundamental Hz
                     df0 = (f_curr[:, None] - f_prev[None, :]) / float(harmonic)
@@ -207,26 +220,28 @@ def track_viterbi(
                     j_best = np.argmin(totals, axis=1)  # (Ct,)
                     best_from_cand = totals[np.arange(Ct), j_best]
                 else:
-                    j_best = np.full(Ct, -1, dtype=np.int64)
+                    j_best = np.full(Ct, prev_gap_idx, dtype=np.int64)
                     best_from_cand = np.full(Ct, np.inf, dtype=np.float64)
-                take_cand = best_from_cand < cand_cost_from_gap
+                # <= : a tie between a candidate and the gap prefers the candidate
+                # (documented tie-break; also avoids NaN-only paths on flat input).
+                take_cand = best_from_cand <= cand_cost_from_gap
                 c_curr[:Ct] = base_em + np.where(take_cand, best_from_cand, cand_cost_from_gap)
-                back_curr[:Ct] = np.where(take_cand, j_best, -1)
+                back_curr[:Ct] = np.where(take_cand, j_best, prev_gap_idx)
 
         dp_cost.append(c_curr)
         dp_back.append(back_curr)
 
-    # Backtrack from best final state
-    final_state = int(np.argmin(dp_cost[T - 1]))
+    # Backtrack from the best final state. argmin ties go to the lowest index,
+    # i.e. the lowest-frequency candidate (candidates are sorted ascending and the
+    # gap state is last), matching the documented tie-break.
     path_states = np.zeros(T, dtype=np.int64)
-    path_states[T - 1] = final_state
-    for t in range(T - 2, -1, -1):
-        prev = int(dp_back[t + 1][path_states[t + 1]])
-        if prev < -1:
-            # no predecessor at t=0 only; fallback
-            path_states[t] = 0
-        else:
-            path_states[t] = prev
+    state = int(np.argmin(dp_cost[T - 1]))
+    for t in range(T - 1, -1, -1):
+        if state < 0 or state >= dp_cost[t].size:
+            state = dp_cost[t].size - 1  # defensive: unresolved → gap
+        path_states[t] = state
+        if t > 0:
+            state = int(dp_back[t][state])
 
     # Convert to frequencies and cumulative costs
     freq_out = np.full(T, np.nan, dtype=np.float64)
@@ -236,7 +251,7 @@ def track_viterbi(
         Ct = freqs[t].size
         if 0 <= s < Ct:
             freq_out[t] = float(freqs[t][s])
-        cost_out[t] = float(dp_cost[t][s]) if s >= 0 else np.nan
+        cost_out[t] = float(dp_cost[t][s])
 
     return freq_out, cost_out
 

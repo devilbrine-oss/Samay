@@ -77,7 +77,9 @@ def test_anti_correlated_copy_gives_minus_one():
         x, np.ones(L, bool), y, np.ones(R, bool),
         min_overlap=5, min_valid_fraction=0.0,
     )
-    idx = int(np.argmax(res.rho))
+    # An anti-correlated copy is the MINIMUM of rho at the true lag, so locate it
+    # with argmin (argmax would find an unrelated positive fluctuation).
+    idx = int(np.argmin(res.rho))
     assert res.lags[idx] == lag
     assert res.rho[idx] == pytest.approx(-1.0, abs=1e-9)
 

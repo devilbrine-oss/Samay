@@ -42,15 +42,30 @@ def test_phase_randomized_preserves_autocorrelation_and_spectrum():
     surrogates = make_null_surrogates(audio, ref, (0, 500), cfg, np.random.default_rng(0))
     assert surrogates.method == "phase_randomized"
     assert len(surrogates.values) == 3
+    # The surrogate randomises the phases of the trend-removed trace and adds the
+    # trend back (see app.matching.null_models for the calibration measurements:
+    # randomising the whole trace makes the null systematically too weak for a
+    # trend-dominated clip, P(p<=0.05) = 0.16 under a true null).
+    idx = np.arange(n, dtype=np.float64)
+    design = np.column_stack((idx, np.ones_like(idx)))
+    coef, *_ = np.linalg.lstsq(design, x, rcond=None)
+    trend = coef[0] * idx + coef[1]
+    residual = x - trend
     for v, m in zip(surrogates.values, surrogates.masks):
         assert v.shape == (n,)
         assert m.all()
-        # amplitude spectrum preserved (up to global scale) — before masking
-        orig_amp = np.abs(np.fft.rfft(x))
-        new_amp = np.abs(np.fft.rfft(v))
+        # the trace's own trend survives the randomisation (the randomised
+        # residual adds its own small slope, so this is a magnitude check, not an
+        # exact one: randomising the whole trace loses the trend entirely)
+        vcoef, *_ = np.linalg.lstsq(design, v, rcond=None)
+        assert np.sign(vcoef[0]) == np.sign(coef[0])
+        assert abs(vcoef[0] - coef[0]) < abs(coef[0])
+        # amplitude spectrum of the RANDOMISED part is preserved (up to global scale)
+        orig_amp = np.abs(np.fft.rfft(residual))
+        new_amp = np.abs(np.fft.rfft(v - trend))
         scale = new_amp[1:].sum() / orig_amp[1:].sum()
-        rel = np.max(np.abs(new_amp - scale * orig_amp) / (orig_amp + 1e-12))
-        assert rel < 1e-6
+        rel = np.max(np.abs(new_amp - scale * orig_amp)) / np.max(orig_amp)
+        assert rel < 1e-9
         # lag-5 autocorrelation matches within 0.1
         a = np.corrcoef(x[:-5], x[5:])[0, 1]
         b = np.corrcoef(v[:-5], v[5:])[0, 1]
