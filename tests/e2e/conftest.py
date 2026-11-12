@@ -507,12 +507,17 @@ def independent_clip(write_wav, data_root):
     """Audio from an INDEPENDENT grid trace (B5-Q fallback generator)."""
     from app.experiments._common import fallback_reference, fallback_scenario
 
-    def _make(index: int, *, duration_s: float = 120.0, fs: int = 8000) -> Path:
+    def _make(index: int, *, duration_s: float = 240.0) -> Path:
         reference = fallback_reference(duration_s + 120.0, 100000 + index * 977, 1.0)
         scenario = fallback_scenario(reference, kind="negative", duration_s=duration_s,
                                      enf_to_noise_db=-10.0, seed=200000 + index,
                                      scenario_id=f"negative-{index:02d}")
-        return write_wav(f"negative_{index:02d}", scenario.audio.samples, fs)
+        # The generator renders at FALLBACK_FS_HZ (2000 Hz); writing those samples as
+        # 8 kHz multiplied every hum frequency by 4, so the clips carried no ENF at the
+        # 100/150/200 Hz nominal centres and the whole negative-control sweep was
+        # accepted by the quality gate's LOW_SNR path instead of testing the null.
+        return write_wav(f"negative_{index:02d}", scenario.audio.samples,
+                         int(scenario.audio.sample_rate_hz))
 
     return _make
 
