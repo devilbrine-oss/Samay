@@ -31,7 +31,7 @@ from pydantic import BaseModel, ValidationError
 from app.core.paths import get_data_root, results_dir, uploads_dir
 from app.detection.event_detection import EditEngineResult, detect_edits_array
 from app.detection.phase import PhaseProduct
-from app.dsp.audio_loader import load_audio
+from app.dsp.audio_loader import AudioDecodeError, load_audio
 from app.dsp.extraction import (
     ExtractionArtifacts,
     compute_spectrogram_view,
@@ -145,12 +145,34 @@ def config_hash(cfg: BaseModel) -> str:
 # --- generic conversion helpers ---------------------------------------------
 
 
+def _coerce_datetime(value: Any) -> datetime:
+    """Aware datetime from an ISO-8601 string (JSON/agent callers) or datetime."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+
+
+def _coerce_claim(claim: Any) -> tuple[datetime, datetime] | None:
+    """Normalise a claimed interval to a pair of aware datetimes.
+
+    The engines take datetimes, but JSON/agent callers hand the service layer
+    ISO strings (the API parses them through ExamineRequest; direct service calls
+    used to fail with `TypeError: unsupported operand type(s) for -: 'str'`).
+    """
+    if claim is None:
+        return None
+    start, end = claim
+    return (_coerce_datetime(start), _coerce_datetime(end))
+
+
 def _call(fn, *args, **kwargs):
     """Call an engine function, mapping failures onto typed EngineError codes."""
     try:
         return fn(*args, **kwargs)
     except EngineError:
         raise
+    except AudioDecodeError as exc:
+        raise EngineError("DECODE_FAILURE", str(exc)) from exc
     except FileNotFoundError as exc:
         raise EngineError("DECODE_FAILURE", str(exc)) from exc
     except ValueError as exc:
@@ -440,7 +462,12 @@ def _decimate_curve(
     return lags[keep].tolist(), rho[keep].tolist()
 
 
-def _match_to_model(eng: MatchEngineResult, cfg: MatchConfig, analysis_id: str | None) -> MatchResult:
+def _match_to_model(
+    eng: MatchEngineResult,
+    cfg: MatchConfig,
+    analysis_id: str | None,
+    note: str | None = None,
+) -> MatchResult:
     candidates = [
         MatchCandidate(
             rank=int(c.rank),
@@ -483,7 +510,7 @@ def _match_to_model(eng: MatchEngineResult, cfg: MatchConfig, analysis_id: str |
         "claimed_interval_utc": eng.claimed_interval_utc,
         "claim_correlation": eng.claim_correlation,
         "reference_coverage_fraction": eng.reference_coverage_fraction,
-        "limitations": list(eng.limitations or []),
+        "limitations": ([*eng.limitations, note] if note else list(eng.limitations or [])),
         "reason_codes": _reason_codes(eng.reason_codes),
         "config": cfg.model_dump(mode="json"),
         "algorithm_version": ALGORITHM_VERSION,
@@ -501,11 +528,15 @@ def evaluate_match(
     analysis_id: str | None = None,
 ) -> MatchResult:
     """Search the extraction's match trace against the reference trace."""
-    audio_trace, _note = select_match_trace(extraction)
+    audio_trace, note = select_match_trace(extraction)
     a = _resample_if_needed(audio_trace, float(cfg.step_s))
     r = _resample_if_needed(model_to_trace(reference.trace), float(cfg.step_s))
-    eng = _call(run_match_search, a, r, cfg, claimed_interval_utc)
-    return _match_to_model(eng, cfg, analysis_id)
+    eng = _call(run_match_search, a, r, cfg, _coerce_claim(claimed_interval_utc))
+    # Which trace was matched belongs to the match artifact, not to the
+    # orchestrator: decide_verdict folds MatchResult.limitations into the final
+    # result, so the agent-style sequence (extract -> match -> decide) and
+    # run_examination produce the same record.
+    return _match_to_model(eng, cfg, analysis_id, note=note)
 
 
 # --- edits ------------------------------------------------------------------
@@ -616,7 +647,7 @@ def decide(
         cfg=cfg,
         analysis_id=analysis_id,
         evidence_id=evidence_id,
-        claimed_interval_utc=claimed_interval_utc,
+        claimed_interval_utc=_coerce_claim(claimed_interval_utc),
         failure_code=failure_code,
         failure_message=failure_message,
         config_hashes=config_hashes,
@@ -737,8 +768,7 @@ def run_examination(
             store.save(analysis_id, "reference", reference)
 
             report("reference_search", 0.8)
-            audio_trace, note = select_match_trace(extraction)
-            limitations.append(note)
+            audio_trace, _note = select_match_trace(extraction)
             match = evaluate_match(
                 extraction, reference, cfgs["match"], req.claimed_interval_utc, analysis_id
             )
