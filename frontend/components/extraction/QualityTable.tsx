@@ -48,7 +48,7 @@ export function QualityTable({
             <tbody className="divide-y divide-border">
               {quality.harmonic_quality.map((h) => (
                 <tr key={h.harmonic} className="hover:bg-panel-2/50">
-                  <td className="py-2 pr-3 font-mono text-accent">{h.harmonic}</td>
+                  <td className="py-2 pr-3 font-mono text-accent">k={h.harmonic}</td>
                   <td className="py-2 pr-3 font-mono tabular-nums">{fmtHz(h.nominal_centre_hz, 1)}</td>
                   <td
                     className="py-2 pr-3 text-right font-mono tabular-nums"
