@@ -1,7 +1,7 @@
 """Overridable dependencies (batch B5)."""
 from __future__ import annotations
 
-from app.services import science_services as ss
+from app.core.paths import results_dir
 from app.services.jobs import JobManager
 from app.services.result_store import FileResultStore, ResultStore
 
@@ -12,7 +12,7 @@ _jobs: JobManager | None = None
 def get_store() -> ResultStore:
     global _store
     if _store is None:
-        _store = FileResultStore(ss.RESULTS_DIR / "analyses")
+        _store = FileResultStore(results_dir() / "analyses")
     return _store
 
 

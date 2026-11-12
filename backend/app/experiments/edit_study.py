@@ -169,13 +169,15 @@ def run_edit_study(
                 misses.append(synthetic_record(
                     scenario_id=scenario_id, kind=kind, seed=int(scenario_seed),
                     t_start_s=event.t_start_s, t_end_s=event.t_end_s, type=event.type,
-                    tolerance_s=float(tolerance_s), params=dict(scenario.params),
+                    tolerance_s=float(tolerance_s), config_hash=cfg_hash,
+                    params=dict(scenario.params),
                     note="missed truth event; no predicted interval within tolerance"))
             for pred_index in scored["unmatched_pred"]:
                 start, end = predicted[pred_index]
                 false_alarms.append(synthetic_record(
                     scenario_id=scenario_id, kind=kind, seed=int(scenario_seed),
-                    t_start_s=float(start), t_end_s=float(end), tolerance_s=float(tolerance_s)))
+                    t_start_s=float(start), t_end_s=float(end), tolerance_s=float(tolerance_s),
+                    config_hash=cfg_hash))
             logger.info("%s: tp=%d fp=%d fn=%d", scenario_id, scored["tp"], scored["fp"], scored["fn"])
 
     per_type: dict[str, dict] = {}

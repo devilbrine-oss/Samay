@@ -11,7 +11,7 @@ import pytest
 from annotated_types import Ge, Gt
 from pydantic import BaseModel
 
-from app.schemas import FinalResult, JobStatus
+from app.schemas.science import FinalResult, JobStatus
 from app.schemas.api import ExamineRequest
 from app.services import science_services as ss
 from app.services.jobs import JobManager
@@ -88,13 +88,13 @@ def _req() -> ExamineRequest:
 def test_submit_completed(mgr, monkeypatch):
     m, store = mgr
     monkeypatch.setattr(ss, "run_examination",
-                        lambda req, st, aid, progress=None: _mk(FinalResult, status="CONSISTENT"))
+                        lambda req, st, aid, progress=None: _mk(FinalResult, status="CONSISTENT_WITH_CLAIMED_INTERVAL"))
     job = m.submit_examination(_req())
     assert re.fullmatch(r"AN-[0-9a-f]{8}", job.analysis_id)
     assert job.state == "pending"
     assert store.exists(job.analysis_id, "request")
     done = _wait(m, job.analysis_id)
-    assert done.state == "completed" and done.final_status == "CONSISTENT"
+    assert done.state == "completed" and done.final_status == "CONSISTENT_WITH_CLAIMED_INTERVAL"
     assert done.progress == 1.0 and done.stage == "verdict"
     assert store.exists(job.analysis_id, "final")
 
@@ -122,7 +122,7 @@ def test_worker_exception_produces_failed_job_and_pool_survives(mgr, monkeypatch
     assert store.exists(bad.analysis_id, "final")
     # pool still alive
     monkeypatch.setattr(ss, "run_examination",
-                        lambda req, st, aid, progress=None: _mk(FinalResult, status="CONSISTENT"))
+                        lambda req, st, aid, progress=None: _mk(FinalResult, status="CONSISTENT_WITH_CLAIMED_INTERVAL"))
     good = _wait(m, m.submit_examination(_req()).analysis_id)
     assert good.state == "completed"
 
@@ -133,7 +133,7 @@ def test_progress_callback_updates_job(mgr, monkeypatch):
     def fake(req, st, aid, progress=None):
         progress("extraction", 0.35, None)
         progress("reference_search", 0.8, None)
-        return _mk(FinalResult, status="CONSISTENT")
+        return _mk(FinalResult, status="CONSISTENT_WITH_CLAIMED_INTERVAL")
 
     monkeypatch.setattr(ss, "run_examination", fake)
     done = _wait(m, m.submit_examination(_req()).analysis_id)

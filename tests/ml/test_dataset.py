@@ -108,7 +108,9 @@ def test_holdout_devices_forces_whole_devices_to_test() -> None:
     assert {r.device_id for r in split["test"]} == {"dev-3"}
     assert "dev-3" not in {r.device_id for r in split["train"]}
     assert "dev-3" not in {r.device_id for r in split["val"]}
-    assert_no_leakage(split, forbid=("session_id", "device_id"))
+    # train/val may still share the remaining devices (only whole GROUPS move here),
+    # so the invariant is session-disjointness + the held-out device never leaves test.
+    assert_no_leakage(split, forbid=("session_id",))
 
 
 def test_deliberate_leak_is_detected() -> None:

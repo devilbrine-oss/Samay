@@ -80,7 +80,7 @@ def test_imputation_is_inside_the_pipeline_and_uses_train_only() -> None:
 
     test = rng.normal(0.0, 1.0, (10, len(FEATURE_NAMES_QUALITY))) + 1000.0
     test[0, 0] = np.nan  # NaN only in test
-    transformed = pipeline[:-1].transform(test)
+    transformed = pipeline.named_steps["impute"].transform(test)
     assert pipeline.named_steps["impute"].statistics_[0] == pytest.approx(train_median)
     assert transformed[0, 0] == pytest.approx(train_median)  # train statistic, not test
 

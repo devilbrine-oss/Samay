@@ -7,14 +7,18 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from app.schemas import JobStatus
+from app.schemas.science import JobStatus
 from app.schemas.api import ExamineRequest
 from app.services import science_services as ss
 from app.services.result_store import ResultNotFound, ResultStore
 
 logger = logging.getLogger(__name__)
 
-_COMPLETED = {"CONSISTENT", "INCONSISTENT", "EDIT_INDICATORS"}
+_COMPLETED = {
+    "CONSISTENT_WITH_CLAIMED_INTERVAL",
+    "INCONSISTENT_WITH_CLAIMED_INTERVAL",
+    "EDIT_INDICATORS",
+}
 
 
 class JobManager:
@@ -57,6 +61,7 @@ class JobManager:
                 self._update(analysis_id, stage=stage, progress=float(frac))
 
             final = ss.run_examination(req, self._store, analysis_id, progress=progress)
+            self._store.save(analysis_id, "final", final)  # idempotent; never lose a result
             status = final.status
             state = "completed" if status in _COMPLETED else "inconclusive" if status == "INCONCLUSIVE" else "failed"
             self._update(analysis_id, state=state, stage="verdict", progress=1.0, final_status=status)

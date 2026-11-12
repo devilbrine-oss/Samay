@@ -20,10 +20,12 @@ from annotated_types import Ge, Gt
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from app.dsp.extraction import ExtractionArtifacts
 from app.dsp.types import FrequencyTrace
 from app.main import create_app
-from app.schemas import (
-    EditResult, ExtractionResult, FinalResult, MatchResult, QualityReport, ReferenceResult,
+from app.schemas.science import (
+    EditResult, ExtractionResult, FinalResult, MatchResult, QualityResult, ReferenceResult,
+    TraceModel,
 )
 from app.schemas.api import ExamineRequest
 from app.services import science_services as ss
@@ -73,11 +75,29 @@ def _fill(name, f):
     return None
 
 
-def _ftrace(n=10):
+_T0 = datetime(2026, 11, 10, 10, 0, 0, tzinfo=timezone.utc)
+
+
+def _ftrace(n=10, harmonic=2, kind="audio_fused"):
     return FrequencyTrace(
-        kind="audio", t_s=np.arange(n) + 0.5, freq_hz=np.full(n, 50.0),
-        sigma_hz=np.full(n, np.nan), quality=np.ones(n), valid=np.ones(n, dtype=bool),
-        step_s=1.0, t0_utc=None, harmonic=1, data_kind="measured", meta={},
+        kind=kind, t_s=np.arange(n) + 0.5, freq_hz=np.full(n, 50.0),
+        sigma_hz=np.full(n, 0.002), quality=np.ones(n), valid=np.ones(n, dtype=bool),
+        step_s=1.0, t0_utc=_T0, harmonic=harmonic, data_kind="synthetic", meta={},
+    )
+
+
+def _artifacts(quality_class="usable"):
+    harmonic = _ftrace(harmonic=2, kind="audio_harmonic")
+    return ExtractionArtifacts(
+        harmonic_traces={2: harmonic}, fused=_ftrace(), fusion_weights={2: 1.0},
+        disagreement_mask=np.zeros(len(harmonic), dtype=bool),
+        quality={
+            "quality_class": quality_class, "enf_detected": quality_class == "usable",
+            "usable_harmonics": [2] if quality_class == "usable" else [],
+            "harmonic_quality": [], "clipping_ratio": 0.0, "valid_window_fraction": 1.0,
+            "reason_codes": [], "reasons": [],
+        },
+        work_fs_hz={2: 240.0},
     )
 
 
@@ -89,19 +109,17 @@ def _wav_bytes(seconds: float = 0.2, fs: int = 8000) -> bytes:
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(ss, "SAMAY_DATA_ROOT", tmp_path)
-    monkeypatch.setattr(ss, "DATASETS_DIR", tmp_path / "datasets")
+    monkeypatch.setenv("SAMAY_DATA_ROOT", str(tmp_path))
     ss._REF_CACHE.clear()
-    sf.write(tmp_path / "audio.wav", np.zeros(1600, dtype=np.float64), 8000)
+    sf.write(tmp_path / "audio.wav", np.zeros(3 * 8000, dtype=np.float64), 8000)
     (tmp_path / "ref.csv").write_text(
         "timestamp_utc,frequency_hz\n2026-11-10T10:00:00Z,50.0\n", encoding="utf-8")
-    ext = _mk(ExtractionResult, quality=_mk(QualityReport, quality_class="usable"))
-    monkeypatch.setattr(ss, "extract_enf_array", Mock(return_value=ext))
+    monkeypatch.setattr(ss, "extract_enf_array", Mock(side_effect=lambda a, c: _artifacts()))
     monkeypatch.setattr(ss, "select_match_trace", lambda ex: (_ftrace(), "stub"))
     monkeypatch.setattr(ss, "process_reference", Mock(return_value=_mk(ReferenceResult)))
     monkeypatch.setattr(ss, "evaluate_match", Mock(return_value=_mk(MatchResult)))
-    monkeypatch.setattr(ss, "detect_edit_events", Mock(return_value=_mk(EditResult)))
-    monkeypatch.setattr(ss, "decide_verdict", lambda **k: _mk(FinalResult, status="CONSISTENT"))
+    monkeypatch.setattr(ss, "_detect_edits_from_trace", Mock(return_value=_mk(EditResult)))
+    monkeypatch.setattr(ss, "decide_verdict", lambda **k: _mk(FinalResult, status="CONSISTENT_WITH_CLAIMED_INTERVAL"))
     store = InMemoryResultStore()
     app = create_app(store=store)
     with TestClient(app) as c:
@@ -128,10 +146,10 @@ def test_examine_poll_and_all_artifacts(client):
     assert r.status_code == 202
     aid = r.json()["analysis_id"]
     job = _poll(c, aid)
-    assert job["state"] == "completed" and job["final_status"] == "CONSISTENT"
+    assert job["state"] == "completed" and job["final_status"] == "CONSISTENT_WITH_CLAIMED_INTERVAL"
     for name in ("quality", "extraction", "reference", "match", "edits", "final"):
         assert c.get(f"/api/analysis/{aid}/{name}").status_code == 200, name
-    assert c.get(f"/api/analysis/{aid}/final").json()["status"] == "CONSISTENT"
+    assert c.get(f"/api/analysis/{aid}/final").json()["status"] == "CONSISTENT_WITH_CLAIMED_INTERVAL"
 
 
 def test_404_analysis_not_found_and_result_not_ready(client):
@@ -177,7 +195,7 @@ def test_upload_audio_and_range_requests(client):
     assert body["sha256"] == hashlib.sha256(payload).hexdigest()
     assert body["size_bytes"] == len(payload) and body["original_name"] == "evidence.wav"
     up = Path(body["audio_path"])
-    assert up.is_file() and up.parent == root / "datasets" / "uploads"
+    assert up.is_file() and up.parent == root / "uploads"
     assert up.suffix == ".wav" and "evidence" not in up.name  # uuid name, not client's
     # seed a request so the audio route can serve it, then exercise Range
     store.save("AN-000000bb", "request",
@@ -198,10 +216,6 @@ def test_upload_rejects_bad_extension(client):
 
 def test_reference_trace_window(client):
     c, _, root = client
-    try:
-        from app.schemas import TraceModel
-    except ImportError:
-        pytest.skip("TraceModel not exported by app.schemas")
     t0 = datetime(2026, 11, 10, 10, 0, 0, tzinfo=timezone.utc)
     tm = _mk(TraceModel, t_s=[0.5, 1.5, 2.5], freq_hz=[50.0, 50.01, 50.02],
              valid=[True, True, True], t0_utc=t0, step_s=1.0, harmonic=1)
@@ -225,18 +239,18 @@ def test_synthetic_scenario_a_end_to_end(tmp_path, monkeypatch):
     if importlib.util.find_spec("app.synthetic.build_dataset") is None:
         pytest.skip("B1 generator not merged")
     backend = Path(__file__).resolve().parents[2] / "backend"
+    synth = tmp_path / "synthetic"
     try:
         subprocess.run([sys.executable, "-m", "app.synthetic.build_dataset", "--quick",
-                        "--out", str(tmp_path)], cwd=backend, check=True,
+                        "--out", str(synth)], cwd=backend, check=True,
                        capture_output=True, timeout=180)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         pytest.skip(f"build_dataset --quick unavailable: {exc}")
-    monkeypatch.setattr(ss, "SAMAY_DATA_ROOT", tmp_path)
-    monkeypatch.setattr(ss, "DATASETS_DIR", tmp_path / "datasets")
+    monkeypatch.setenv("SAMAY_DATA_ROOT", str(tmp_path))
     scenarios = ss.list_demo_scenarios(tmp_path)
     if not scenarios:
         pytest.skip("no demo scenarios produced")
-    sc = next((s for s in scenarios if s.scenario_id == "A"), scenarios[0])
+    sc = next((s for s in scenarios if s.scenario_id == "A_original"), scenarios[0])
     with TestClient(create_app(store=InMemoryResultStore())) as c:
         r = c.post("/api/science/examine",
                    json={"audio_path": sc.audio_path, "reference_source": sc.reference_source})

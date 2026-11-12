@@ -17,7 +17,7 @@ from typing import Any, Optional
 import joblib
 import sklearn
 
-from app.core.paths import MODELS_DIR
+from app.core.paths import models_dir
 from app.ml.model_card import build_model_card, render_markdown
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def _sha256(path: Path) -> str:
 
 
 def _paths(name: str, directory: Optional[Path] = None) -> tuple[Path, Path, Path]:
-    root = Path(directory) if directory is not None else Path(MODELS_DIR)
+    root = Path(directory) if directory is not None else models_dir()
     return (root / f"{name}{MODEL_SUFFIX}", root / f"{name}{CARD_SUFFIX}", root / f"{name}{CARD_MD_SUFFIX}")
 
 
@@ -107,7 +107,7 @@ def load_model(name: str, *, expected_sklearn_version_check: bool = True,
 
 def list_models(*, directory: Optional[Path] = None) -> list[dict]:
     """Every carded model in the registry, with hash and headline metrics."""
-    root = Path(directory) if directory is not None else Path(MODELS_DIR)
+    root = Path(directory) if directory is not None else models_dir()
     if not root.is_dir():
         return []
     out: list[dict] = []

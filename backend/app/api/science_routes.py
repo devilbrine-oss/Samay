@@ -13,10 +13,11 @@ from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import ValidationError
 
-from app.schemas import (
-    EditResult, ExtractionConfig, ExtractionResult, FinalResult, JobStatus,
-    MatchResult, QualityReport, ReferenceResult,
+from app.schemas.science import (
+    EditResult, ExtractionResult, FinalResult, JobStatus, MatchResult,
+    QualityResult, ReferenceResult,
 )
+from app.physics.config import ExtractionConfig
 from app.schemas.api import (
     DemoScenario, ExamineRequest, ReferenceTraceWindow, SpectrogramView, UploadAudioResponse,
 )
@@ -65,13 +66,19 @@ def _artifact(analysis_id: str, name: str, model_cls, store: ResultStore):
         raise ApiError(404, "RESULT_NOT_READY", f"{name} not available yet") from exc
 
 
-@router.get("/api/analysis/{analysis_id}/quality", response_model=QualityReport)
+@router.get("/api/analysis/{analysis_id}/quality", response_model=QualityResult)
 def get_quality(analysis_id: str, store: ResultStore = Depends(get_store)):
-    return _artifact(analysis_id, "quality", QualityReport, store)
+    return _artifact(analysis_id, "quality", QualityResult, store)
 
 
 @router.get("/api/analysis/{analysis_id}/extraction", response_model=ExtractionResult)
 def get_extraction(analysis_id: str, store: ResultStore = Depends(get_store)):
+    return _artifact(analysis_id, "extraction", ExtractionResult, store)
+
+
+@router.get("/api/analysis/{analysis_id}/trace", response_model=ExtractionResult)
+def get_trace(analysis_id: str, store: ResultStore = Depends(get_store)):
+    """Contract §4 name for the same artifact as /extraction."""
     return _artifact(analysis_id, "extraction", ExtractionResult, store)
 
 
@@ -97,7 +104,7 @@ def get_final(analysis_id: str, store: ResultStore = Depends(get_store)):
 
 @router.get("/api/science/demo-scenarios", response_model=list[DemoScenario])
 def demo_scenarios() -> list[DemoScenario]:
-    return ss.list_demo_scenarios(Path(ss.SAMAY_DATA_ROOT))
+    return ss.list_demo_scenarios()
 
 
 @router.get("/api/science/spectrogram", response_model=SpectrogramView)
@@ -114,7 +121,7 @@ async def upload_audio(file: UploadFile = File(...)) -> UploadAudioResponse:
     ext = Path(original).suffix.lower()
     if ext not in _MEDIA:
         raise ApiError(400, "UNSUPPORTED_AUDIO", "only .wav and .flac are accepted")
-    uploads = Path(ss.DATASETS_DIR) / "uploads"
+    uploads = ss.uploads_dir()
     uploads.mkdir(parents=True, exist_ok=True)
     dest = uploads / f"{uuid.uuid4()}{ext}"  # never trust the client filename for the path
     sha, size = hashlib.sha256(), 0
@@ -188,7 +195,7 @@ def reference_trace(session_id: str, start: str | None = Query(None), end: str |
         _validate(session_id, "reference")
     except ValueError as exc:
         raise ApiError(400, "INVALID_REQUEST", str(exc)) from exc
-    path = Path(ss.DATASETS_DIR) / "results" / "_reference" / f"{session_id}.json"
+    path = ss.reference_cache_path(session_id)
     if not path.is_file():
         raise ApiError(404, "RESULT_NOT_READY", f"no processed reference for {session_id}")
     ref = ReferenceResult.model_validate(json.loads(path.read_text(encoding="utf-8")))

@@ -1,8 +1,6 @@
 """SAMAY FastAPI entrypoint (batch B5). Run: uvicorn app.main:app --reload --port 8000"""
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -42,7 +40,7 @@ def create_app(store: ResultStore | None = None) -> FastAPI:
     def health() -> HealthResponse:
         return HealthResponse(
             status="ok", algorithm_version=ss.ALGORITHM_VERSION,
-            synthetic_demo_available=bool(ss.list_demo_scenarios(Path(ss.SAMAY_DATA_ROOT))),
+            synthetic_demo_available=bool(ss.list_demo_scenarios()),
         )
 
     return app

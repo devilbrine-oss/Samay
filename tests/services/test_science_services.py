@@ -1,4 +1,9 @@
-"""B5 service tests with fake engines (monkeypatched). Deterministic, no network."""
+"""B5 service tests with fake engines (monkeypatched). Deterministic, no network.
+
+The fakes inject ``ExtractionArtifacts`` / engine dataclasses exactly as the real
+B3/B4/B5 engines return them (CONTRACTS §3), so these tests exercise the service
+conversion layer and never re-implement DSP.
+"""
 from __future__ import annotations
 
 import types as _types
@@ -12,14 +17,14 @@ import soundfile as sf
 from annotated_types import Ge, Gt
 from pydantic import BaseModel
 
+from app.dsp.extraction import ExtractionArtifacts
 from app.dsp.types import FrequencyTrace
-from app.schemas import (
-    EditResult, ExtractionResult, FinalResult, MatchResult, QualityReport, ReferenceResult,
+from app.schemas.science import (
+    EditResult, ExtractionResult, FinalResult, MatchResult, QualityResult, ReferenceResult,
 )
 from app.schemas.api import ExamineRequest
 from app.services import science_services as ss
 from app.services.result_store import InMemoryResultStore
-
 
 # --- contract-model factory (same as test_jobs; duplicated to avoid cross-dir imports)
 def _mk(model_cls, **over):
@@ -64,20 +69,45 @@ def _fill(name, f):
     return None
 
 
-def _ftrace(n: int = 10, step: float = 1.0) -> FrequencyTrace:
+_T0 = datetime(2026, 11, 10, 10, 0, 0, tzinfo=timezone.utc)
+
+
+def _ftrace(n: int = 10, step: float = 1.0, harmonic: int = 2,
+            kind: str = "audio_fused") -> FrequencyTrace:
     return FrequencyTrace(
-        kind="audio", t_s=np.arange(n) * step + 0.5, freq_hz=np.full(n, 50.0),
-        sigma_hz=np.full(n, np.nan), quality=np.ones(n), valid=np.ones(n, dtype=bool),
-        step_s=step, t0_utc=None, harmonic=1, data_kind="measured", meta={},
+        kind=kind, t_s=np.arange(n) * step + 0.5, freq_hz=np.full(n, 50.0),
+        sigma_hz=np.full(n, 0.002), quality=np.ones(n), valid=np.ones(n, dtype=bool),
+        step_s=step, t0_utc=_T0, harmonic=harmonic, data_kind="synthetic", meta={},
+    )
+
+
+def _artifacts(quality_class: str = "usable") -> ExtractionArtifacts:
+    harmonic = _ftrace(harmonic=2, kind="audio_harmonic")
+    return ExtractionArtifacts(
+        harmonic_traces={2: harmonic},
+        fused=_ftrace(),
+        fusion_weights={2: 1.0},
+        disagreement_mask=np.zeros(len(harmonic), dtype=bool),
+        quality={
+            "quality_class": quality_class,
+            "enf_detected": quality_class == "usable",
+            "usable_harmonics": [2] if quality_class == "usable" else [],
+            "harmonic_quality": [],
+            "clipping_ratio": 0.0,
+            "valid_window_fraction": 1.0,
+            "reason_codes": [],
+            "reasons": [],
+        },
+        work_fs_hz={2: 240.0},
     )
 
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    monkeypatch.setattr(ss, "SAMAY_DATA_ROOT", tmp_path)
-    monkeypatch.setattr(ss, "DATASETS_DIR", tmp_path / "datasets")
+    """Data root via the environment (paths resolve at call time)."""
+    monkeypatch.setenv("SAMAY_DATA_ROOT", str(tmp_path))
     ss._REF_CACHE.clear()
-    sf.write(tmp_path / "audio.wav", np.zeros(1600, dtype=np.float64), 8000)
+    sf.write(tmp_path / "audio.wav", np.zeros(3 * 8000, dtype=np.float64), 8000)
     (tmp_path / "ref.csv").write_text(
         "timestamp_utc,frequency_hz\n2026-11-10T10:00:00Z,50.0\n", encoding="utf-8")
     return tmp_path
@@ -88,15 +118,15 @@ def _req(env) -> ExamineRequest:
 
 
 def _patch_full_path(monkeypatch, *, quality_class="usable", extract_mock=None):
-    ext = _mk(ExtractionResult, quality=_mk(QualityReport, quality_class=quality_class))
-    stub = extract_mock or Mock(return_value=ext)
+    stub = extract_mock or Mock(side_effect=lambda audio, cfg: _artifacts(quality_class))
     monkeypatch.setattr(ss, "extract_enf_array", stub)
     monkeypatch.setattr(ss, "select_match_trace", lambda ex: (_ftrace(), "match trace: stub"))
     monkeypatch.setattr(ss, "process_reference", Mock(return_value=_mk(ReferenceResult)))
     monkeypatch.setattr(ss, "evaluate_match", Mock(return_value=_mk(MatchResult)))
-    monkeypatch.setattr(ss, "detect_edit_events", Mock(return_value=_mk(EditResult)))
+    monkeypatch.setattr(ss, "_detect_edits_from_trace",
+                        Mock(return_value=_mk(EditResult)))
     monkeypatch.setattr(ss, "decide_verdict",
-                        lambda **k: _mk(FinalResult, status="CONSISTENT" if quality_class == "usable" else "INCONCLUSIVE"))
+                        lambda *a, **k: _mk(FinalResult, status="CONSISTENT_WITH_CLAIMED_INTERVAL" if quality_class == "usable" else "INCONCLUSIVE"))
     return stub
 
 
@@ -106,7 +136,7 @@ def test_full_path_saves_all_artifacts_and_reuses_one_extraction(env, monkeypatc
     stages: list[tuple[str, float]] = []
     final = ss.run_examination(_req(env), store, "AN-00000001",
                                progress=lambda s, f, m: stages.append((s, f)))
-    assert final.status == "CONSISTENT"
+    assert final.status == "CONSISTENT_WITH_CLAIMED_INTERVAL"
     assert stub.call_count == 1  # ONE extraction for quality + extraction
     for name in ("request", "quality", "extraction", "reference", "match", "edits", "final"):
         assert store.exists("AN-00000001", name), name

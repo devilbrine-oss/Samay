@@ -43,7 +43,9 @@ DATA_KIND = "synthetic"
 DEVICES = ("sim-dev-a", "sim-dev-b", "sim-dev-c")
 CLIP_KINDS = ("unedited", "cut", "splice", "speed")
 EDIT_LABEL = {"cut": "cut", "splice": "insert_or_splice", "speed": "speed_change"}
-SNR_BY_CLIP = {"unedited": 2.0, "cut": -10.0, "splice": -16.0, "speed": -22.0}
+# The four clip kinds must SPAN the three quality classes (SNR<3 unusable, 3..8 weak,
+# >=8 usable), otherwise every label is "unusable" and a quality model cannot train.
+SNR_BY_CLIP = {"unedited": 12.0, "cut": 5.0, "splice": -6.0, "speed": -14.0}
 EVENT_TOLERANCE_S = 1.0
 QUICK = {"n_sessions": 12, "duration_s": 90.0, "reference_duration_s": 900.0}
 FULL = {"n_sessions": 24, "duration_s": 180.0, "reference_duration_s": 3600.0}
