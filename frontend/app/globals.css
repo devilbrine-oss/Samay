@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0B1220;
+  --panel: #111B2E;
+  --panel-2: #16233B;
+  --border: #23324D;
+  --text: #E6EDF7;
+  --muted: #8DA2C0;
+  --accent: #22D3EE;
+  --ok: #34D399;
+  --warn: #F59E0B;
+  --bad: #F87171;
+  --info: #60A5FA;
+  --topbar-h: 4rem;
+  --grid-line: rgba(35, 50, 77, 0.38);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    /* Layered instrument backdrop: aurora wash + phosphor grid. */
+    background-image:
+      radial-gradient(900px 480px at 10% -10%, rgba(34, 211, 238, 0.10), transparent 62%),
+      radial-gradient(760px 420px at 94% 2%, rgba(96, 165, 250, 0.09), transparent 64%),
+      radial-gradient(720px 520px at 58% 112%, rgba(52, 211, 153, 0.06), transparent 62%),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: auto, auto, auto, 56px 56px, 56px 56px;
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(34, 211, 238, 0.28);
+    color: var(--text);
+  }
+
+  /* Scrollbars drawn in the instrument palette, not the browser default. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2b3f63 rgba(17, 27, 46, 0.6);
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: rgba(17, 27, 46, 0.6);
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-image: linear-gradient(180deg, #2b3f63, rgba(34, 211, 238, 0.35));
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-image: linear-gradient(180deg, #35507f, rgba(34, 211, 238, 0.6));
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Plotly injects its own modebar; keep it on-palette. */
+  .js-plotly-plot .plotly .modebar {
+    background: transparent !important;
+  }
+  .js-plotly-plot .plotly .modebar-btn path {
+    fill: var(--muted) !important;
+  }
+  .js-plotly-plot .plotly .modebar-btn:hover path {
+    fill: var(--accent) !important;
+  }
+}
+
+@layer utilities {
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .panel-surface {
+    background-image: linear-gradient(180deg, rgba(22, 35, 59, 0.94), rgba(17, 27, 46, 0.94));
+    box-shadow:
+      inset 0 1px 0 rgba(230, 237, 247, 0.05),
+      0 12px 32px -20px rgba(0, 0, 0, 0.95);
+  }
+  .placeholder-striped {
+    background-image: repeating-linear-gradient(
+      45deg, transparent, transparent 4px,
+      rgba(141, 162, 192, 0.18) 4px, rgba(141, 162, 192, 0.18) 8px
+    );
+  }
+  .warn-striped {
+    background-image: repeating-linear-gradient(
+      45deg, rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.14) 6px,
+      rgba(245, 158, 11, 0.05) 6px, rgba(245, 158, 11, 0.05) 12px
+    );
+  }
+  .glow-accent {
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 24px -8px rgba(34, 211, 238, 0.6);
+  }
+  .text-glow {
+    text-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+  }
+  .rise {
+    animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
