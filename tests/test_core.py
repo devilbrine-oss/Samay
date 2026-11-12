@@ -23,28 +23,26 @@ def test_data_root_default_and_env_override(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv(paths.ENV_DATA_ROOT, raising=False)
-    assert paths.data_root() == paths.REPO_ROOT
+    assert paths.get_data_root() == paths.REPO_ROOT / "data"
     monkeypatch.setenv(paths.ENV_DATA_ROOT, "   ")
-    assert paths.data_root() == paths.REPO_ROOT
+    assert paths.get_data_root() == paths.REPO_ROOT / "data"
     monkeypatch.setenv(paths.ENV_DATA_ROOT, str(tmp_path))
-    assert paths.data_root() == tmp_path.resolve()
+    assert paths.get_data_root() == tmp_path.resolve()
 
 
 def test_ensure_dirs_idempotent_in_tmp_root(tmp_data_root: Path) -> None:
-    assert paths.data_root() == tmp_data_root
+    assert paths.get_data_root() == tmp_data_root
     for directory in (
-        paths.DATASETS_DIR,
-        paths.REFERENCE_DIR,
-        paths.SYNTHETIC_DIR,
-        paths.RESULTS_DIR,
-        paths.ORIGINAL_DIR,
-        paths.MANIPULATED_DIR,
-        paths.MODELS_DIR,
+        paths.reference_dir(),
+        paths.synthetic_dir(),
+        paths.results_dir(),
+        paths.uploads_dir(),
+        paths.models_dir(),
     ):
         assert directory.is_dir()
         assert tmp_data_root in directory.parents
     paths.ensure_dirs()  # second call must not raise or delete anything
-    assert paths.RESULTS_DIR.is_dir()
+    assert paths.results_dir().is_dir()
 
 
 def test_setup_logging_utc_single_line() -> None:
