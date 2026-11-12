@@ -1,0 +1,57 @@
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+env/
+
+# ---------------- Node / Next.js ----------------
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.tsbuildinfo
+
+# ---------------- Editors / OS ----------------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---------------- Local env ----------------
+.env
+.env.local
+.env.*.local
+
+# ---------------- SAMAY data (never commit audio / results / models) ----------------
+datasets/reference/*
+datasets/original/*
+datasets/manipulated/*
+datasets/synthetic/*
+datasets/results/*
+models/*.joblib
+models/*.pkl
+
+# keep directory placeholders tracked
+!datasets/reference/.gitkeep
+!datasets/original/.gitkeep
+!datasets/manipulated/.gitkeep
+!datasets/synthetic/.gitkeep
+!datasets/results/.gitkeep
+!models/.gitkeep
