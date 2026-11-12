@@ -118,7 +118,11 @@ class EditConfig(_Cfg):
     nominal_hz: float = NOMINAL_HZ
     baseline: Literal["robust", "gaussian"] = "robust"  # robust: median/MAD
     cusum_k: float = 0.5  # reference allowance (sigma units) PROVISIONAL
-    cusum_h: float = 6.0  # decision threshold (sigma units) PROVISIONAL
+    # decision threshold (sigma units) PROVISIONAL. h=8.0 (was 6.0): simulated
+    # ARL0 = 9,093 samples at k=0.5 (4000 runs, 30k cap) vs 1,252 at h=6, i.e.
+    # ~2.5 h of 1 s data per false alarm instead of ~21 min, while a sustained
+    # +1.5 sigma shift still alarms in 8.2 samples on average (p95 = 14).
+    cusum_h: float = 8.0
     jump_z_threshold: float = 5.0  # |standardised first difference| single-point flag
     phase_z_threshold: float = 6.0
     merge_gap_s: float = 5.0
