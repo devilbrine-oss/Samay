@@ -55,8 +55,11 @@ def test_harmonic_ratio_check_inconsistent():
     k2 = np.full(200, 100.0)
     k3 = np.full(200, 151.5)  # 50.5 vs 50 — off by 1%
     res = harmonic_ratio_check({2: k2, 3: k3})
-    # At least one harmonic should show a noticeable error
-    assert max(res.values()) > 0.005
+    # The metric is |f_k/k - median consensus| / consensus. With TWO harmonics the
+    # consensus is their midpoint, so each deviation is exactly half the injected
+    # disagreement around the midpoint 50.25 Hz: 0.25/50.25 = 0.004975.
+    assert max(res.values()) == pytest.approx(0.25 / 50.25, rel=1e-12)
+    assert max(res.values()) > 0.0049
 
 
 def test_harmonic_ratio_insufficient_data():

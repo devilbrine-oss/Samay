@@ -400,9 +400,11 @@ def test_gap_session_invalid_bins_and_health_gap():
     # health reports the gap
     assert len(health.gaps) >= 1
     g0 = health.gaps[0]
-    # gap covers roughly [20 s, 30 s]
-    assert 19.0 < g0["start_s"] < 21.0
-    assert 29.0 < g0["end_s"] < 31.0
+    # The fixture inserts the gap when block index 21 is built, after 21 blocks
+    # (0..20) = 21000 logical samples have been used; it then skips 10000 samples, so
+    # block 21 starts at logical index 31000. The gap is therefore [21.0, 31.0) s.
+    assert 20.9 < g0["start_s"] < 21.1
+    assert 30.9 < g0["end_s"] < 31.1
 
     # All bins fully inside the gap are invalid in both traces
     inside = (trace_A.t_s > 21.0) & (trace_A.t_s < 29.0)

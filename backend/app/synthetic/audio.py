@@ -120,6 +120,10 @@ def _make_noise(n: int, fs: float, params: AudioSynthParams,
     raise ValueError(f"unknown noise_kind {kind!r}")
 
 
+# Amplitude reference used only when noise_rms == 0 (ratio undefined there).
+_REFERENCE_NOISE_RMS = 0.05
+
+
 def synthesize_enf_audio(f0_trace: FrequencyTrace, params: AudioSynthParams, *,
                          duration_s: Optional[float] = None,
                          seed: int = 0) -> tuple[np.ndarray, dict]:
@@ -137,6 +141,11 @@ def synthesize_enf_audio(f0_trace: FrequencyTrace, params: AudioSynthParams, *,
     if n < 1:
         raise ValueError("duration too short at this fs")
 
+    # Harmonic amplitudes follow the requested ENF-to-noise ratio. With noise_rms=0
+    # the ratio is undefined, so a fixed reference level scales the amplitudes while
+    # the noise itself stays exactly zero (a noiseless signal must not be silent).
+    amp_scale = float(params.noise_rms) if float(params.noise_rms) > 0.0 else _REFERENCE_NOISE_RMS
+
     ss = np.random.SeedSequence(int(seed))
     ss_noise, ss_int = ss.spawn(2)
 
@@ -148,7 +157,7 @@ def synthesize_enf_audio(f0_trace: FrequencyTrace, params: AudioSynthParams, *,
     for spec in params.harmonics:
         if spec.k < 1:
             raise ValueError("harmonic k must be >= 1")
-        amp = float(params.noise_rms) * (10.0 ** (float(spec.enf_to_noise_db) / 20.0)) * np.sqrt(2.0)
+        amp = amp_scale * (10.0 ** (float(spec.enf_to_noise_db) / 20.0)) * np.sqrt(2.0)
         _add_harmonic(total, f0_at, fs, int(spec.k), float(spec.phase0_rad), amp)
         harmonic_truth.append({"k": int(spec.k),
                                "enf_to_noise_db": float(spec.enf_to_noise_db)})
@@ -159,7 +168,7 @@ def synthesize_enf_audio(f0_trace: FrequencyTrace, params: AudioSynthParams, *,
         rng_int = np.random.default_rng(ss_int)
         for hz in params.interferer_hz:
             phi0 = float(rng_int.uniform(0.0, 2.0 * np.pi))
-            amp = float(params.noise_rms) * (10.0 ** (float(params.interferer_db) / 20.0)) * np.sqrt(2.0)
+            amp = amp_scale * (10.0 ** (float(params.interferer_db) / 20.0)) * np.sqrt(2.0)
             total += amp * np.cos(2.0 * np.pi * float(hz) * t_audio + phi0)
 
     peak = float(np.max(np.abs(total))) if n > 0 else 0.0

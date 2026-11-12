@@ -15,6 +15,17 @@ def _sine(fs: float, freq: float, duration_s: float) -> np.ndarray:
 
 def _measure_phase_at(y: np.ndarray, fs: float, freq_hz: float,
                      i_start: int, i_end: int, i_origin: int) -> float:
+    """Quadrature phase over a WHOLE number of periods.
+
+    A window that is not an integer number of periods leaks into the quadrature
+    channels and fakes a phase shift of order 0.05 rad (measured), which is the
+    same size as the effect under test. Trimming to whole periods removes it.
+    """
+    period = fs / freq_hz
+    n_periods = int((i_end - i_start) / period)
+    if n_periods < 1:
+        raise ValueError("window shorter than one period")
+    i_end = i_start + int(round(n_periods * period))
     i_t = np.arange(i_start, i_end)
     t = (i_t - i_origin) / fs
     window = y[i_start:i_end]

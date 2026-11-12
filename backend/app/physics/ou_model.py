@@ -112,6 +112,10 @@ def _diagnostics(x_t: np.ndarray, resid: np.ndarray, var_eps: float) -> dict:
     return diag
 
 
+# Unit-root tolerance: |1 - phi| below this is float-level equality, not mean reversion.
+_PHI_UNIT_ROOT_EPS = 1e-6
+
+
 # --------------------------------------------------------------------------- fit
 
 
@@ -167,10 +171,13 @@ def fit_ou(x: np.ndarray, dt_s: float, valid: Optional[np.ndarray] = None) -> OU
     c_hat = float(coef[0])
     phi_hat = float(coef[1])
 
-    if not (0.0 < phi_hat < 1.0):
+    # A unit root estimated from a finite sample lands at 1 - O(1e-16) (e.g. a pure
+    # trend gives 0.9999999999999994), so "phi < 1" alone lets a non-reverting series
+    # through. Reject anything within _PHI_UNIT_ROOT_EPS of 1 as well.
+    if not (0.0 < phi_hat <= 1.0 - _PHI_UNIT_ROOT_EPS):
         raise ValueError(
-            f"fit_ou: not mean-reverting / insufficient data (φ_hat={phi_hat:.4f}, "
-            "need 0 < φ < 1)"
+            f"fit_ou: not mean-reverting / insufficient data (φ_hat={phi_hat:.10f}, "
+            f"need 0 < φ <= 1 - {_PHI_UNIT_ROOT_EPS:g})"
         )
 
     resid = x_tp1 - (c_hat + phi_hat * x_t)
