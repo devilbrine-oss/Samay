@@ -33,7 +33,10 @@ def test_different_seed_changes_nulls_not_rank1(run, scenarios) -> None:
 
     baseline, base_artifacts = run("A_original", claim="truth", use_cache=False)
     try:
-        config = MatchConfig(n_null=199, random_seed=987654)
+        # Only the SEED may change here: n_null fixes the shape of null_scores, so
+        # overriding it (199 vs the contract default 999) compared arrays of
+        # different lengths instead of testing the seed's effect.
+        config = MatchConfig(random_seed=987654)
         other, other_artifacts = run("A_original", claim="truth", use_cache=False, match_config=config)
     except RuntimeError as exc:
         pytest.xfail(f"run_examination exposes no MatchConfig parameter: {exc}")

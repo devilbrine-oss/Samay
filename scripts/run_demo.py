@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -21,15 +22,15 @@ BANNER = "SYNTHETIC DEMO DATA — not a SAMAY measurement"
 
 
 def _ensure_dataset() -> None:
-    from app.core.paths import SYNTHETIC_DIR, ensure_dirs
+    from app.core.paths import ensure_dirs, synthetic_dir
 
     ensure_dirs()
-    if list(Path(SYNTHETIC_DIR).glob("*/truth.json")):
+    if list(synthetic_dir().glob("*/truth.json")):
         return
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join([str(BACKEND), env.get("PYTHONPATH", "")])
     subprocess.run([sys.executable, "-m", "app.synthetic.build_dataset",
-                    "--quick", "--seed", "42", "--fs", "8000"],
+                    "--out", str(synthetic_dir()), "--quick", "--seed", "42", "--fs", "8000"],
                    cwd=str(REPO_ROOT), env=env, check=True)
 
 
@@ -38,15 +39,14 @@ def main(argv=None) -> int:
     parser.add_argument("--build-demo", action="store_true")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
-    os.environ.setdefault("SAMAY_DATA_ROOT", str(REPO_ROOT))
 
     if args.build_demo:
         _ensure_dataset()
-    from app.core.paths import RESULTS_DIR, SYNTHETIC_DIR, ensure_dirs
+    from app.core.paths import ensure_dirs, get_data_root, results_dir, synthetic_dir
+    from app.schemas.api import ExamineRequest
     from tests.e2e.conftest import (  # canonical adapters + truth parsing
-        ARTIFACT_ACCESSORS, RUN_FN_PROBES, STORE_PROBES, _resolve_audio,
-        _resolve_reference_csv, claim_from_truth, fill_kwargs, normalise_artifacts,
-        resolve, unwrap_result,
+        RUN_FN_PROBES, STORE_PROBES, _resolve_audio, _resolve_reference_csv,
+        claim_from_truth, resolve, unwrap_result,
     )
 
     ensure_dirs()
@@ -61,21 +61,20 @@ def main(argv=None) -> int:
               f"{'unc ms':>9}{'quality':>10}{'events':>8}{'runtime':>9}")
     print(header)
     print("-" * 110)
-    for truth_path in sorted(Path(SYNTHETIC_DIR).glob("*/truth.json")):
+    for truth_path in sorted(synthetic_dir().glob("*/truth.json")):
         truth = json.loads(truth_path.read_text(encoding="utf-8"))
         scenario_dir = truth_path.parent
         scenario_id = str(truth.get("scenario_id") or scenario_dir.name)
         audio = _resolve_audio(scenario_dir, truth)
-        reference = _resolve_reference_csv(scenario_dir, Path(SYNTHETIC_DIR).parent.parent, truth)
-        store = store_cls()
-        kwargs = fill_kwargs(run_fn, {
-            "audio": audio, "reference": reference, "claim": claim_from_truth(truth),
-            "store": store, "analysis_id": f"DEMO-{scenario_id}", "evidence_id": f"DEMO-{scenario_id}",
-        })
-        import time
-
+        reference = _resolve_reference_csv(scenario_dir, get_data_root(), truth)
+        request = ExamineRequest(
+            audio_path=str(audio),
+            reference_source=str(reference) if reference is not None else "",
+            claimed_interval_utc=claim_from_truth(truth),
+            evidence_id=f"DEMO-{scenario_id}",
+        )
         started = time.monotonic()
-        final, artifacts = unwrap_result(run_fn(**kwargs))
+        final, _ = unwrap_result(run_fn(request, store_cls(), f"DEMO-{scenario_id}"))
         elapsed = time.monotonic() - started
         row = {
             "scenario_id": scenario_id, "data_kind": "synthetic", "status": final.status,
@@ -95,7 +94,7 @@ def main(argv=None) -> int:
     print("-" * 110)
     print(BANNER)
 
-    out = args.out or (Path(RESULTS_DIR) / "demo_summary.json")
+    out = args.out or (results_dir() / "demo_summary.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"banner": BANNER, "data_kind": "synthetic", "scenarios": rows},
                               indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")

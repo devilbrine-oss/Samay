@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import hilbert
 import pytest
 
 from app.dsp.filtering import (
@@ -63,28 +64,39 @@ def test_narrowband_attenuates_out_of_band_by_40db(f_off):
 
 
 def test_narrowband_is_zero_phase_for_tone_peak():
-    # 240 Hz would be only 2.4 samples per 100 Hz period, where the argmax of the
-    # sampled cosine is not a phase reference at all (the crest can fall between
-    # samples, so the input's own peak index jumps by tens of samples). 2 kHz gives
-    # 20 samples/period, so a peak-index comparison actually tests group delay.
+    """Zero phase == zero group delay: a tone BURST must not move.
+
+    A continuous flat-envelope tone cannot test this: every crest is equally high,
+    so argmax picks an arbitrary one (the original test compared such indices and
+    failed by 12 922 samples), and a pure tone with an integer number of periods
+    in the window makes cross-correlation flat at every lag. A Gaussian-enveloped
+    burst has one unambiguous reference point, and a zero-phase filter must keep
+    it at the same sample.
+    """
     fs = 2000.0
     n = int(fs * 60.0)
     t = np.arange(n) / fs
     f0 = 100.0
-    x = np.cos(2 * np.pi * f0 * t)
+    centre_s = 30.0
+    width_s = 0.5
+    envelope = np.exp(-0.5 * ((t - centre_s) / width_s) ** 2)
+    x = np.cos(2 * np.pi * f0 * t) * envelope
     y = narrowband_filter(x, fs, centre_hz=100.0, half_width_hz=1.0, order=6)
-    # A 60 s tone has thousands of equally-high crests, so comparing argmax indices
-    # is ambiguous (it just returns whichever crest the filter's 1.004 overshoot
-    # happens to touch). Measure the lag directly: for a zero-phase filter the
-    # cross-correlation of input and output must peak at exactly zero delay.
+
     settle = settle_time_s(fs, 99.0, 6) + 2.0
-    margin = int(np.ceil(settle * fs))
-    xs = x[margin:margin + int(5 * fs)]
-    ys = y[margin:margin + int(5 * fs)]
-    lags = np.arange(-40, 41)
-    xcorr = [float(np.dot(np.roll(ys, int(L)), xs)) for L in lags]
-    best_lag = int(lags[int(np.argmax(xcorr))])
-    assert best_lag == 0, f"zero-phase filter must have zero lag, got {best_lag} samples"
+    lo, hi = int(np.ceil(settle * fs)), int(n - np.ceil(settle * fs))
+    env_x = np.abs(hilbert(x[lo:hi]))
+    env_y = np.abs(hilbert(y[lo:hi]))
+    peak_x = int(np.argmax(env_x))
+    peak_y = int(np.argmax(env_y))
+    assert abs(peak_y - peak_x) <= 1, (
+        f"zero-phase filter shifted the burst envelope by {peak_y - peak_x} samples"
+    )
+    # and the filtered burst is still centred on the same time
+    padded = np.zeros(n)
+    padded[lo:hi] = env_y
+    centroid = float(np.sum(t * padded) / np.sum(padded))
+    assert abs(centroid - centre_s) < 0.05, f"envelope centroid {centroid:.3f}s vs {centre_s}s"
 
 
 def test_narrowband_impulse_response_is_symmetric():

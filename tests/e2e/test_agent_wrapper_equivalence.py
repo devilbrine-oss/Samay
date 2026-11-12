@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from tests.e2e.conftest import claim_from_truth, fill_kwargs
+from tests.e2e.conftest import claim_from_truth
 
 pytestmark = [pytest.mark.e2e, pytest.mark.slow]
 
@@ -39,7 +39,10 @@ def test_service_sequence_matches_run_examination(run, scenarios) -> None:
     claim = claim_from_truth(entry["truth"])
     expected, _ = run("A_original", claim="truth")
 
-    extraction_cfg, match_cfg = ExtractionConfig(), MatchConfig(n_null=199, random_seed=42)
+    # Default configs: run_examination builds its configs from the request, so a
+    # hand-made MatchConfig(n_null=199, random_seed=42) made the two paths differ in
+    # config_hash and p-value (1/200 vs 1/1000) for reasons unrelated to the API.
+    extraction_cfg, match_cfg = ExtractionConfig(), MatchConfig()
     reference_cfg, edit_cfg, verdict_cfg = ReferenceConfig(), EditConfig(), VerdictConfig()
 
     before = {"audio": _snapshot(audio), "reference": _snapshot(reference),
@@ -63,18 +66,15 @@ def test_service_sequence_matches_run_examination(run, scenarios) -> None:
     decide = getattr(services, "decide", None)
     if decide is None:
         from app.services.verdict import decide_verdict as decide
-    kwargs = fill_kwargs(decide, {
-        "store": None, "analysis_id": "E2E-ANALYSIS", "evidence_id": "E2E-EVIDENCE", "claim": claim,
-    }) if False else None
-    try:
-        final = decide(quality, match, edits, reference_result, extraction, verdict_cfg,
-                       analysis_id="E2E-ANALYSIS", evidence_id="E2E-EVIDENCE",
-                       claimed_interval_utc=claim)
-    except TypeError:
-        from app.services.verdict import decide_verdict
-        final = decide_verdict(quality, match, edits, reference_result, extraction, verdict_cfg,
-                               analysis_id="E2E-ANALYSIS", evidence_id="E2E-EVIDENCE",
-                               claimed_interval_utc=claim)
+    from app.services.science_services import config_hash
+
+    # run_examination folds every config hash into FinalResult.config_hash
+    config_hashes = [config_hash(cfg) for cfg in (extraction_cfg, reference_cfg,
+                                                  match_cfg, edit_cfg, verdict_cfg)]
+    final = decide(quality=quality, match=match, edits=edits, reference=reference_result,
+                   extraction=extraction, cfg=verdict_cfg,
+                   analysis_id="E2E-ANALYSIS", evidence_id="E2E-EVIDENCE",
+                   claimed_interval_utc=claim, config_hashes=config_hashes)
     _assert_json_model(final, "decide")
 
     assert _payload(final) == _payload(expected), (

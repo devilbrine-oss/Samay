@@ -16,10 +16,11 @@ BACKEND = REPO_ROOT / "backend"
 sys.path.insert(0, str(BACKEND))
 
 
-def build_demo_dataset() -> None:
+def build_demo_dataset(out_dir: Path) -> None:
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join([str(BACKEND), env.get("PYTHONPATH", "")])
-    command = [sys.executable, "-m", "app.synthetic.build_dataset", "--quick", "--seed", "42", "--fs", "8000"]
+    command = [sys.executable, "-m", "app.synthetic.build_dataset",
+               "--out", str(out_dir), "--quick", "--seed", "42", "--fs", "8000"]
     print(f"[samay] building quick synthetic dataset: {' '.join(command)}")
     completed = subprocess.run(command, cwd=str(REPO_ROOT), env=env)
     if completed.returncode != 0:
@@ -35,19 +36,20 @@ def main(argv=None) -> int:
     parser.add_argument("--reload", action="store_true")
     args = parser.parse_args(argv)
 
-    os.environ.setdefault("SAMAY_DATA_ROOT", str(args.data_root or REPO_ROOT))
-    from app.core.paths import SYNTHETIC_DIR, ensure_dirs
+    if args.data_root is not None:
+        os.environ["SAMAY_DATA_ROOT"] = str(args.data_root)
+    from app.core.paths import ensure_dirs, get_data_root, synthetic_dir
 
     ensure_dirs()
-    if args.build_demo and not list(Path(SYNTHETIC_DIR).glob("*/truth.json")):
-        build_demo_dataset()
+    if args.build_demo and not list(synthetic_dir().glob("*/truth.json")):
+        build_demo_dataset(synthetic_dir())
 
     print("=" * 72)
     print("SAMAY backend — SYNTHETIC DEMO DATA unless a measured reference is loaded")
     print(f"  API      http://{args.host}:{args.port}")
     print(f"  Docs     http://{args.host}:{args.port}/docs")
     print(f"  Health   http://{args.host}:{args.port}/api/health")
-    print(f"  Data     {os.environ['SAMAY_DATA_ROOT']}")
+    print(f"  Data     {get_data_root()}")
     print("  Frontend http://localhost:3000  (run separately: see docs/RUN_ME.md)")
     print("=" * 72)
 

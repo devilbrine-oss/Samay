@@ -124,13 +124,13 @@ def check_environment(checks: Checklist) -> None:
 
 
 def check_dataset(checks: Checklist) -> list[dict]:
-    from app.core.paths import SYNTHETIC_DIR, ensure_dirs
+    from app.core.paths import ensure_dirs, synthetic_dir
 
     ensure_dirs()
-    paths = sorted(Path(SYNTHETIC_DIR).glob("*/truth.json"))
+    paths = sorted(synthetic_dir().glob("*/truth.json"))
     if not paths:
         checks.record("synthetic dataset present", False,
-                      f"no truth.json under {SYNTHETIC_DIR}; run scripts/run_demo.py --build-demo")
+                      f"no truth.json under {synthetic_dir()}; run scripts/run_demo.py --build-demo")
         return []
     entries, bad = [], []
     for path in paths:
@@ -155,9 +155,10 @@ def check_scenarios(checks: Checklist, entries: list[dict]) -> None:
         return
     from tests.e2e.conftest import (
         EXPECTED, RUN_FN_PROBES, STORE_PROBES, _resolve_audio, _resolve_reference_csv,
-        claim_from_truth, expectation_for, fill_kwargs, resolve, unwrap_result,
+        claim_from_truth, expectation_for, resolve, unwrap_result,
     )
-    from app.core.paths import DATA_ROOT
+    from app.core.paths import get_data_root
+    from app.schemas.api import ExamineRequest
 
     run_fn = resolve(RUN_FN_PROBES, "run_examination")
     store_cls = resolve(STORE_PROBES, "InMemoryResultStore")
@@ -166,16 +167,17 @@ def check_scenarios(checks: Checklist, entries: list[dict]) -> None:
         truth, scenario_dir = entry["truth"], entry["path"].parent
         scenario_id = str(truth["scenario_id"])
         audio = _resolve_audio(scenario_dir, truth)
-        reference = _resolve_reference_csv(scenario_dir, Path(DATA_ROOT), truth)
+        reference = _resolve_reference_csv(scenario_dir, get_data_root(), truth)
         payloads = []
         for repeat in range(RUNS_PER_SCENARIO):
-            kwargs = fill_kwargs(run_fn, {
-                "audio": audio, "reference": reference, "claim": claim_from_truth(truth),
-                "store": store_cls(), "analysis_id": f"PRE-{scenario_id}",
-                "evidence_id": f"PRE-{scenario_id}",
-            })
+            request = ExamineRequest(
+                audio_path=str(audio),
+                reference_source=str(reference) if reference is not None else "",
+                claimed_interval_utc=claim_from_truth(truth),
+                evidence_id=f"PRE-{scenario_id}",
+            )
             started = time.monotonic()
-            final, _ = unwrap_result(run_fn(**kwargs))
+            final, _ = unwrap_result(run_fn(request, store_cls(), f"PRE-{scenario_id}"))
             elapsed = time.monotonic() - started
             if elapsed > 60.0:
                 slow.append(f"{scenario_id} {elapsed:.0f}s")
@@ -264,7 +266,8 @@ def main(argv=None) -> int:
     parser.add_argument("--data-root", type=Path, default=None)
     parser.add_argument("--skip-scenarios", action="store_true")
     args = parser.parse_args(argv)
-    os.environ.setdefault("SAMAY_DATA_ROOT", str(args.data_root or REPO_ROOT))
+    if args.data_root is not None:
+        os.environ["SAMAY_DATA_ROOT"] = str(args.data_root)
 
     print("=" * 78)
     print("SAMAY PREFLIGHT — SYNTHETIC DEMO DATA unless a measured reference is loaded")

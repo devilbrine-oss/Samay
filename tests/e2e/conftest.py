@@ -41,6 +41,7 @@ BUILD_MODULE = "app.synthetic.build_dataset"
 BUILD_ARGS = ("--quick", "--seed", "42", "--fs", "8000")
 
 RUN_FN_PROBES = (
+    ("app.services.science_services", "run_examination"),
     ("app.services.examination", "run_examination"),
     ("app.services.orchestrator", "run_examination"),
     ("app.services.pipeline", "run_examination"),
@@ -48,6 +49,7 @@ RUN_FN_PROBES = (
     ("app.services", "run_examination"),
 )
 STORE_PROBES = (
+    ("app.services.result_store", "InMemoryResultStore"),
     ("app.services.store", "InMemoryResultStore"),
     ("app.services.result_store", "InMemoryResultStore"),
     ("app.services.storage", "InMemoryResultStore"),
@@ -197,20 +199,37 @@ def normalise_artifacts(raw: Any) -> dict:
     return out
 
 
-def _store_artifacts(store: Any, analysis_id: str) -> Any:
-    for name in ARTIFACT_ACCESSORS:
-        member = getattr(store, name, None)
-        if member is None:
-            continue
+def _store_artifacts(store: Any, analysis_id: str, final: Any = None) -> dict:
+    """Load every artifact run_examination saved, keyed by its canonical name."""
+    from app.schemas.science import (
+        EditResult,
+        ExtractionResult,
+        FinalResult,
+        MatchResult,
+        QualityResult,
+        ReferenceResult,
+    )
+
+    models = {
+        "quality": QualityResult,
+        "extraction": ExtractionResult,
+        "reference": ReferenceResult,
+        "match": MatchResult,
+        "edits": EditResult,
+        "final": FinalResult,
+    }
+    out: dict[str, Any] = {}
+    for name, model_cls in models.items():
+        exists = getattr(store, "exists", None)
         try:
-            value = member(analysis_id) if callable(member) else member
-        except (TypeError, KeyError, AttributeError):
+            if callable(exists) and not exists(analysis_id, name):
+                continue
+            out[name] = store.load(analysis_id, name, model_cls)
+        except Exception:  # noqa: BLE001 - a missing artifact is simply absent
             continue
-        if isinstance(value, dict) and analysis_id in value:
-            value = value[analysis_id]
-        if value:
-            return value
-    return None
+    if final is not None:
+        out["final"] = final
+    return out
 
 
 def unwrap_result(result: Any) -> tuple[Any, Any]:
@@ -225,7 +244,7 @@ def unwrap_result(result: Any) -> tuple[Any, Any]:
 
 # --------------------------------------------------------------------------- dataset
 def _truth_files(root: Path) -> list[Path]:
-    return sorted((root / "datasets" / "synthetic").glob("*/truth.json"))
+    return sorted((root / "synthetic").glob("*/truth.json"))
 
 
 def build_quick_dataset(root: Path) -> list[Path]:
@@ -233,7 +252,8 @@ def build_quick_dataset(root: Path) -> list[Path]:
     env = dict(os.environ)
     env["SAMAY_DATA_ROOT"] = str(root)
     env["PYTHONPATH"] = os.pathsep.join([str(BACKEND), env.get("PYTHONPATH", "")])
-    command = [sys.executable, "-m", BUILD_MODULE, *BUILD_ARGS]
+    command = [sys.executable, "-m", BUILD_MODULE, *BUILD_ARGS,
+               "--out", str(root / "synthetic")]
     completed = subprocess.run(command, cwd=str(REPO_ROOT), env=env,
                                capture_output=True, text=True)
     if completed.returncode != 0:
@@ -242,15 +262,11 @@ def build_quick_dataset(root: Path) -> list[Path]:
             f"{completed.stdout[-2000:]}\n{completed.stderr[-2000:]}"
         )
     found = _truth_files(root)
-    if not found:  # documented fallback: builder may want an explicit out-dir
-        retry = command + ["--out-dir", str(root / "datasets" / "synthetic")]
-        completed = subprocess.run(retry, cwd=str(REPO_ROOT), env=env, capture_output=True, text=True)
-        found = _truth_files(root)
-        if not found:
-            raise RuntimeError(
-                "build_dataset produced no truth.json under "
-                f"{root / 'datasets' / 'synthetic'}.\n{completed.stdout[-1500:]}\n{completed.stderr[-1500:]}"
-            )
+    if not found:
+        raise RuntimeError(
+            "build_dataset produced no truth.json under "
+            f"{root / 'synthetic'}.\n{completed.stdout[-1500:]}\n{completed.stderr[-1500:]}"
+        )
     return found
 
 
@@ -267,16 +283,16 @@ def _resolve_audio(scenario_dir: Path, truth: dict) -> Path:
 
 
 def _resolve_reference_csv(scenario_dir: Path, root: Path, truth: dict) -> Optional[Path]:
-    names = [truth.get("reference_csv"), "reference.csv", "reference_trace.csv", "grid.csv"]
+    synth = root / "synthetic"
+    names = [truth.get("reference_csv"), "reference_trace.csv", "reference.csv", "grid.csv"]
     for name in names:
         if not name:
             continue
-        for path in (scenario_dir / Path(name), root / "datasets" / "reference" / Path(name).name,
-                     root / "datasets" / "synthetic" / Path(name)):
+        for path in (scenario_dir / Path(name), synth / Path(name).name,
+                     root / "reference" / Path(name).name):
             if path.is_file():
                 return path
-    shared = sorted((root / "datasets" / "reference").glob("*.csv")) + \
-        sorted((root / "datasets" / "synthetic").glob("*.csv"))
+    shared = sorted((root / "reference").glob("*.csv")) + sorted(synth.glob("*.csv"))
     return shared[0] if shared else None
 
 
@@ -286,7 +302,8 @@ def _resolve_reference_dir(scenario_dir: Path, root: Path, truth: dict) -> Optio
     for name in names:
         if not name:
             continue
-        for path in (scenario_dir / str(name), root / "datasets" / "reference" / str(name)):
+        for path in (scenario_dir / str(name), root / "synthetic" / "reference" / str(name),
+                     root / "reference" / str(name)):
             if path.is_dir() and (any(path.glob("*.json")) or any(path.glob("*.bin"))):
                 return path
     for path in sorted(scenario_dir.iterdir()):
@@ -352,7 +369,25 @@ def api() -> dict:
 
 @pytest.fixture(scope="session")
 def data_root(tmp_path_factory) -> Path:
-    return tmp_path_factory.mktemp("samay_e2e_root")
+    """A throw-away data root for the whole session.
+
+    The API and every service reject paths outside ``get_data_root()``
+    (path-traversal guard), so the generated dataset must live INSIDE the data
+    root: redirect SAMAY_DATA_ROOT at the session and restore it afterwards.
+    """
+    root = tmp_path_factory.mktemp("samay_e2e_root")
+    previous = os.environ.get("SAMAY_DATA_ROOT")
+    os.environ["SAMAY_DATA_ROOT"] = str(root)
+    from app.core.paths import ensure_dirs
+
+    ensure_dirs()
+    try:
+        yield root
+    finally:
+        if previous is None:
+            os.environ.pop("SAMAY_DATA_ROOT", None)
+        else:
+            os.environ["SAMAY_DATA_ROOT"] = previous
 
 
 @pytest.fixture(scope="session")
@@ -387,24 +422,24 @@ def examine(api, data_root):
     def _run(audio_path: Path, *, reference: Any = None, claim: Any = None,
              analysis_id: str = "E2E-ANALYSIS", evidence_id: str = "E2E-EVIDENCE",
              match_config: Any = None, extra: Optional[dict] = None) -> tuple[Any, dict, float]:
+        from app.schemas.api import ExamineRequest
+
         store = store_cls()
-        values = {
-            "audio": Path(audio_path), "reference": reference, "claim": claim,
-            "store": store, "analysis_id": analysis_id, "evidence_id": evidence_id,
-            "out_dir": data_root / "artifacts" / analysis_id,
-        }
+        overrides = dict(extra or {})
         if match_config is not None:
-            values["match_config"] = match_config
-        if extra:
-            values.update(extra)
-        kwargs = fill_kwargs(run_fn, {k: v for k, v in values.items() if v is not None or k == "claim"})
+            overrides["match"] = match_config.model_dump(mode="json")
+        request = ExamineRequest(
+            audio_path=str(audio_path),
+            reference_source="" if reference is None else str(reference),
+            claimed_interval_utc=claim,
+            evidence_id=evidence_id,
+            **overrides,
+        )
         started = time.monotonic()
-        raw = run_fn(**kwargs)
+        raw = run_fn(request, store, analysis_id)
         elapsed = time.monotonic() - started
-        final, artifacts = unwrap_result(raw)
-        if artifacts is None:
-            artifacts = _store_artifacts(store, getattr(final, "analysis_id", analysis_id))
-        return final, normalise_artifacts(artifacts), elapsed
+        final, _ = unwrap_result(raw)
+        return final, normalise_artifacts(_store_artifacts(store, analysis_id, final)), elapsed
 
     return _run
 
