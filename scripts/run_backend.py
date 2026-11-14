@@ -33,6 +33,8 @@ def main(argv=None) -> int:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--data-root", type=Path, default=None)
     parser.add_argument("--build-demo", action="store_true", help="build the quick dataset if missing")
+    parser.add_argument("--seed-demo", action="store_true",
+                        help="seed synthetic reference + evidence records (idempotent)")
     parser.add_argument("--reload", action="store_true")
     args = parser.parse_args(argv)
 
@@ -43,9 +45,16 @@ def main(argv=None) -> int:
     ensure_dirs()
     if args.build_demo and not list(synthetic_dir().glob("*/truth.json")):
         build_demo_dataset(synthetic_dir())
+    if args.seed_demo:
+        subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "seed_demo.py"), "--quick"],
+                       cwd=str(REPO_ROOT), check=False)
+
+    from app.database.engine import get_db_url
 
     print("=" * 72)
     print("SAMAY backend — SYNTHETIC DEMO DATA unless a measured reference is loaded")
+    print(f"  data root {get_data_root()}")
+    print(f"  database  {get_db_url()}")
     print(f"  API      http://{args.host}:{args.port}")
     print(f"  Docs     http://{args.host}:{args.port}/docs")
     print(f"  Health   http://{args.host}:{args.port}/api/health")
