@@ -1,8 +1,15 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { startExamination, pollJob, audioUrl, getQuality, getTrace, tryGet, ApiError } from "@/lib/api";
-import type { DemoScenario, ExamineRequest, JobStatus, QualityResult, ExtractionResult, UploadAudioResponse } from "@/lib/schemas";
+import {
+  startExamination, pollJob, audioUrl, getQuality, getTrace, tryGet, ApiError,
+  getRun, listReferenceSessions, BACKEND_MODE,
+} from "@/lib/api";
+import type {
+  AnalysisRun, DemoScenario, EvidenceManifest, ExamineRequest, JobStatus, QualityResult,
+  ExtractionResult, ReferenceSessionInfo, UploadAudioResponse,
+} from "@/lib/schemas";
+import { StateTimeline } from "@/components/examine/StateTimeline";
 import { useT, type TKey } from "@/lib/i18n";
 import { formatKathmandu } from "@/lib/format";
 import { Card } from "@/components/Card";
@@ -25,6 +32,9 @@ export default function ExaminePage(): JSX.Element {
   const { t } = useT();
   const router = useRouter();
   const [upload, setUpload] = useState<UploadAudioResponse | null>(null);
+  const [manifest, setManifest] = useState<EvidenceManifest | null>(null);
+  const [runState, setRunState] = useState<AnalysisRun | null>(null);
+  const [sessions, setSessions] = useState<ReferenceSessionInfo[]>([]);
   const [consent, setConsent] = useState(false);
   const [audioPath, setAudioPath] = useState("");
   const [referenceSource, setReferenceSource] = useState("");
@@ -36,6 +46,31 @@ export default function ExaminePage(): JSX.Element {
   const [activeId, setActiveId] = useState("AN-PLACEHOLDER");
   const [quality, setQuality] = useState<QualityResult | null>(null);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
+
+  useEffect(() => {
+    if (BACKEND_MODE !== "integrated") return;
+    const ctrl = new AbortController();
+    tryGet(() => listReferenceSessions(ctrl.signal))
+      .then((rows) => { if (rows && !ctrl.signal.aborted) setSessions(rows); })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
+
+  // Poll the run while it is in flight so the timeline reflects admitted transitions.
+  useEffect(() => {
+    if (!running || BACKEND_MODE !== "integrated" || activeId === "AN-PLACEHOLDER") return;
+    const ctrl = new AbortController();
+    let stopped = false;
+    const tick = async (): Promise<void> => {
+      try {
+        const next = await getRun(activeId, ctrl.signal);
+        if (!stopped) setRunState(next);
+      } catch { /* transient: the next tick retries */ }
+      if (!stopped) window.setTimeout(() => void tick(), 1200);
+    };
+    void tick();
+    return () => { stopped = true; ctrl.abort(); };
+  }, [running, activeId]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -61,7 +96,7 @@ export default function ExaminePage(): JSX.Element {
       audio_path: audioPath || upload?.audio_path || "",
       reference_source: referenceSource,
       claimed_interval_utc: start && end ? [start, end] : null,
-      evidence_id: upload?.original_name ?? null,
+      evidence_id: manifest?.evidence_id ?? upload?.original_name ?? null,
     };
     try {
       const started = await startExamination(req);
@@ -79,7 +114,8 @@ export default function ExaminePage(): JSX.Element {
     }
   };
 
-  const canRun = consent && (audioPath !== "" || upload !== null) && referenceSource !== "" && !running;
+  const hasAudio = audioPath !== "" || upload !== null || manifest !== null;
+  const canRun = consent && hasAudio && referenceSource !== "" && !running;
   const claimStartIso = toUtcIso(claimStart);
   const claimEndIso = toUtcIso(claimEnd);
 
@@ -88,7 +124,12 @@ export default function ExaminePage(): JSX.Element {
       <PlaceholderBanner kind="placeholder" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <UploadPanel onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); }} consent={consent} onConsentChange={setConsent} />
+          <UploadPanel
+            onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); }}
+            onEvidence={(m) => setManifest(m)}
+            consent={consent}
+            onConsentChange={setConsent}
+          />
           <ScenarioPicker onSelect={onSelectScenario} />
           <Card title={t("examine.claimedInterval")}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -107,8 +148,13 @@ export default function ExaminePage(): JSX.Element {
           </Card>
           <Card title={t("examine.referenceSource")}>
             <input type="text" value={referenceSource} onChange={(e) => setReferenceSource(e.target.value)}
-              placeholder="datasets/reference/… or .csv"
+              list="reference-sources" placeholder="datasets/reference/… or .csv"
               className="w-full rounded border border-border bg-panel-2 px-2 py-1 font-mono text-sm text-text focus-ring" />
+            <datalist id="reference-sources">
+              {sessions.map((s) => (
+                <option key={s.session_id} value={s.path}>{s.session_id} · {s.data_kind}</option>
+              ))}
+            </datalist>
           </Card>
           <button type="button" onClick={() => void run()} disabled={!canRun}
             className="w-full rounded bg-accent px-4 py-2 font-semibold text-bg focus-ring disabled:opacity-40">
@@ -116,6 +162,7 @@ export default function ExaminePage(): JSX.Element {
           </button>
           {error && <div role="alert" className="text-sm text-bad">{error}</div>}
           {job && <Card title="Progress"><JobProgress job={job} /></Card>}
+          {BACKEND_MODE === "integrated" && (running || runState) && <StateTimeline run={runState} />}
         </div>
 
         <div className="space-y-4">
