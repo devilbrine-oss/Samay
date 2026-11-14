@@ -1,0 +1,18 @@
+{
+  "analysis_id": "AN-20261111-123540",
+  "evidence_id": "EV-20261111-123127",
+  "verdict": "EDIT_INDICATORS",
+  "status": "REPORT_READY",
+  "sha256": "0cd7b2a38400b56d055d72904b7f81d7ac0c8c23d476b2b93c63c068b04bbac8",
+  "completed_at": "2026-11-11T12:35:41.268485+00:00",
+  "detected_edits": [
+    {
+      "timestamp": 14.0,
+      "magnitude": 2.0
+    }
+  ],
+  "limitations": [
+    "Analysis performed over 50 Hz fundamental band.",
+    "Uncertainty margin calibrated to +/- 250ms."
+  ]
+}
