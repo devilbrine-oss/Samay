@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { href: "/extraction", key: "nav.extraction", group: "ANALYSE", icon: svg(<><path d="M3 14c3 0 3-8 6-8s3 8 6 8" /><circle cx="9" cy="6" r="1.4" /></>) },
   { href: "/matching", key: "nav.matching", group: "ANALYSE", icon: svg(<><path d="M3 13c2.5 0 2.5-6 5-6s2.5 6 5 6" /><path d="M6 16h9" /><path d="M13 13.5 15 16l-2 2.5" /></>) },
   { href: "/edits", key: "nav.edits", group: "ANALYSE", icon: svg(<><path d="M3 10h5l2-4 2 8 2-4h3" /><path d="M10 2v3M10 15v3" /></>) },
+  { href: "/evidence", key: "nav.evidence", group: "MONITOR", icon: svg(<><rect x="3" y="3" width="14" height="14" rx="1.6" /><path d="M6.5 7h7M6.5 10h7M6.5 13h4" /></>) },
   { href: "/reports", key: "nav.reports", group: "OUTPUT", icon: svg(<><rect x="4" y="2.5" width="12" height="15" rx="1.6" /><path d="M7 7h6M7 10.5h6M7 14h3.5" /></>) },
 ];
 
