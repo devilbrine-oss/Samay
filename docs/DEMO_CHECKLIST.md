@@ -58,3 +58,28 @@ instead of guessing. Look at the reason codes: they tell you exactly why."
 - [ ] Restate which reference mode was on screen.
 - [ ] Close with: "experimental, not forensic-certified".
 - [ ] Note any question you could not answer honestly — fix the script, not the claim.
+
+## Platform flow (evidence → analysis → report)
+
+Before the demo:
+- [ ] `python scripts/preflight.py` passes (it now also opens the DB, checks the
+      data directories and dry-runs the backup).
+- [ ] `python scripts/seed_demo.py --quick` has run (idempotent).
+- [ ] A backup exists (`python scripts/backup_data.py`).
+
+During the demo:
+- [ ] Upload audio **with consent ticked**; read the SHA-256 out loud with the
+      "bytes only" caption.
+- [ ] Pick the reference source explicitly: Simulator (synthetic) or a measured
+      session. Say which one it is.
+- [ ] Enter the claimed interval, start the run, and read the **state timeline**
+      (the quality gate explains an early stop).
+- [ ] Open the backend report tab: summary sentences, key numbers, limitations,
+      provenance, hashes. Download the markdown if the reviewer asks.
+- [ ] If the verdict is INCONCLUSIVE, say so — it is a valid result.
+
+Never:
+- [ ] Call a file fake, authentic, genuine, forged or tampered.
+- [ ] Present the simulator as a measurement (the amber banner and the watermark
+      exist for this).
+- [ ] Quote a timestamp without its uncertainty.
