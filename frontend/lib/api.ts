@@ -1,12 +1,18 @@
 // Single typed API client. Zod-validated; nested ErrorResponse; mock-aware.
 import type { z } from "zod";
 import {
-  DemoScenarioSchema, EditResultSchema, ErrorResponseSchema, ExtractionResultSchema,
-  FinalResultSchema, JobStatusSchema, MatchResultSchema, QualityResultSchema,
-  ReferenceResultSchema, SpectrogramViewSchema, UploadAudioResponseSchema,
-  type DemoScenario, type EditResult, type ExamineRequest, type ExtractionResult,
-  type FinalResult, type JobStatus, type MatchResult, type QualityResult,
-  type ReferenceResult, type SpectrogramView, type UploadAudioResponse,
+  AnalysisRunSchema, DemoScenarioSchema, EditResultSchema, ErrorResponseSchema,
+  EvidenceManifestSchema, EvidenceVerifySchema, ExtractionResultSchema,
+  FinalResultSchema, JobStatusSchema, MatchResultSchema, ModelInfoSchema, QualityResultSchema,
+  ReferenceLatestSchema, ReferenceResultSchema, ReferenceSessionInfoSchema,
+  ReferenceStatusSchema, ReportDocumentSchema, ReportManifestSchema, SerialPortSchema,
+  SpectrogramViewSchema, UploadAudioResponseSchema,
+  type AnalysisRun, type AnalysisStartRequest, type DemoScenario, type EditResult,
+  type EvidenceManifest, type EvidenceVerify, type ExamineRequest, type ExtractionResult,
+  type FinalResult, type JobStatus, type MatchResult, type ModelInfo, type QualityResult,
+  type ReferenceLatest, type ReferenceResult, type ReferenceSessionInfo, type ReferenceStatus,
+  type ReportDocument, type ReportManifest, type SerialPort, type SpectrogramView,
+  type UploadAudioResponse,
 } from "@/lib/schemas";
 import * as mocks from "@/lib/mocks";
 
@@ -188,4 +194,167 @@ export async function pollJob(
 export function audioUrl(id: string): string {
   if (USE_MOCKS) return mocks.mockAudioUrl();
   return `${API_BASE}/api/analysis/${id}/audio`;
+}
+
+// --------------------------------------------------------------------------- platform (batch E5-F)
+export const API_TOKEN = process.env.NEXT_PUBLIC_API_TOKEN ?? "";
+
+function mutationHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return { ...(API_TOKEN ? { "X-Samay-Token": API_TOKEN } : {}), ...extra };
+}
+
+export type EvidenceUploadFields = {
+  consent_recorded: boolean;
+  consent_note?: string;
+  recording_start_utc?: string; // ISO with Z (converted by the caller)
+  clock_uncertainty_ms?: number;
+  recorder_device?: string;
+  environment?: string;
+  source_distance_m?: number;
+  notes?: string;
+};
+
+export function uploadEvidence(
+  file: File,
+  fields: EvidenceUploadFields,
+  onProgress?: (fraction: number) => void,
+): Promise<EvidenceManifest> {
+  if (!fields.consent_recorded) {
+    return Promise.reject(new ApiError(400, "CONSENT_REQUIRED", "consent is required to analyse audio"));
+  }
+  if (USE_MOCKS) {
+    return mocks.mockDelay().then(() => {
+      onProgress?.(1);
+      return mocks.mockEvidence()[0];
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}/api/evidence/upload`);
+    for (const [key, value] of Object.entries(mutationHeaders())) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = (ev): void => {
+      if (ev.lengthComputable) onProgress?.(ev.loaded / ev.total);
+    };
+    xhr.onload = (): void => {
+      let body: unknown = null;
+      try { body = JSON.parse(xhr.responseText); } catch { body = null; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const parsed = EvidenceManifestSchema.safeParse(body);
+        if (parsed.success) resolve(parsed.data);
+        else reject(new ApiError(xhr.status, "SCHEMA_MISMATCH", "evidence manifest mismatch", parsed.error.issues));
+      } else {
+        const err = ErrorResponseSchema.safeParse(body);
+        reject(new ApiError(xhr.status, err.success ? err.data.error.code : "HTTP_ERROR",
+          err.success ? err.data.error.message : `HTTP ${xhr.status}`));
+      }
+    };
+    xhr.onerror = (): void => reject(new ApiError(0, "NETWORK", "upload failed"));
+    const form = new FormData();
+    form.append("file", file);
+    form.append("consent_recorded", fields.consent_recorded ? "true" : "false");
+    if (fields.consent_note) form.append("consent_note", fields.consent_note);
+    if (fields.recording_start_utc) form.append("recording_start_utc", fields.recording_start_utc);
+    if (fields.clock_uncertainty_ms !== undefined) form.append("clock_uncertainty_ms", String(fields.clock_uncertainty_ms));
+    if (fields.recorder_device) form.append("recorder_device", fields.recorder_device);
+    if (fields.environment) form.append("environment", fields.environment);
+    if (fields.source_distance_m !== undefined) form.append("source_distance_m", String(fields.source_distance_m));
+    if (fields.notes) form.append("notes", fields.notes);
+    xhr.send(form);
+  });
+}
+
+export async function listEvidence(limit = 50, offset = 0, signal?: AbortSignal): Promise<EvidenceManifest[]> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockEvidence(); }
+  return request(`/api/evidence?limit=${limit}&offset=${offset}`, EvidenceManifestSchema.array(), { signal });
+}
+export async function getEvidence(id: string, signal?: AbortSignal): Promise<EvidenceManifest> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockEvidence()[0]; }
+  return request(`/api/evidence/${id}`, EvidenceManifestSchema, { signal });
+}
+export async function verifyEvidence(id: string): Promise<EvidenceVerify> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockVerify(); }
+  return request(`/api/evidence/${id}/verify`, EvidenceVerifySchema, { method: "POST", headers: mutationHeaders() });
+}
+export async function getRun(id: string, signal?: AbortSignal): Promise<AnalysisRun> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockRun(id); }
+  return request(`/api/analysis/${id}`, AnalysisRunSchema, { signal });
+}
+export async function listRuns(limit = 20, signal?: AbortSignal): Promise<AnalysisRun[]> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockRuns(); }
+  return request(`/api/analysis?limit=${limit}`, AnalysisRunSchema.array(), { signal });
+}
+export async function startAnalysis(req: AnalysisStartRequest): Promise<JobStatus> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockJob("AN-PLACEHOLDER", "running"); }
+  return request(`/api/analysis/start`, JobStatusSchema, {
+    method: "POST", headers: mutationHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(req),
+  });
+}
+export async function getReport(id: string, lang: "en" | "ne" = "en", signal?: AbortSignal): Promise<ReportDocument> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockReport(id, lang); }
+  return request(`/api/reports/${id}?lang=${lang}`, ReportDocumentSchema, { signal });
+}
+export async function getReportManifest(id: string, signal?: AbortSignal): Promise<ReportManifest> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockReportManifest(id); }
+  return request(`/api/reports/${id}/manifest`, ReportManifestSchema, { signal });
+}
+export function reportDownloadUrl(id: string, lang: "en" | "ne", fmt: "md" | "json"): string {
+  if (USE_MOCKS) return "#";
+  return `${API_BASE}/api/reports/${id}/download?lang=${lang}&format=${fmt}`;
+}
+export async function getReferenceStatus(signal?: AbortSignal): Promise<ReferenceStatus> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockReferenceStatus(); }
+  return request(`/api/reference/status`, ReferenceStatusSchema, { signal });
+}
+export async function getReferenceLatest(signal?: AbortSignal): Promise<ReferenceLatest> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockReferenceLatest(); }
+  return request(`/api/reference/latest`, ReferenceLatestSchema, { signal });
+}
+export async function listReferenceSessions(signal?: AbortSignal): Promise<ReferenceSessionInfo[]> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions(); }
+  return request(`/api/reference/sessions`, ReferenceSessionInfoSchema.array(), { signal });
+}
+export async function startSimulator(body: { duration_s: number; speedup: number; seed?: number }): Promise<ReferenceSessionInfo> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
+  return request(`/api/reference/simulator/start`, ReferenceSessionInfoSchema, {
+    method: "POST", headers: mutationHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body),
+  });
+}
+export async function stopSimulator(): Promise<ReferenceSessionInfo> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
+  return request(`/api/reference/simulator/stop`, ReferenceSessionInfoSchema, { method: "POST", headers: mutationHeaders() });
+}
+export async function listSerialPorts(): Promise<SerialPort[]> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return [{ device: "COM3", description: "USB-SERIAL CH340 (placeholder)" }]; }
+  return request(`/api/reference/serial/ports`, SerialPortSchema.array(), { method: "POST", headers: mutationHeaders() });
+}
+export async function startSerial(body: { port: string; baud?: number }): Promise<ReferenceSessionInfo> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
+  return request(`/api/reference/serial/start`, ReferenceSessionInfoSchema, {
+    method: "POST", headers: mutationHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body),
+  });
+}
+export async function startTcp(body: { host: string; port: number }): Promise<ReferenceSessionInfo> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
+  return request(`/api/reference/tcp/start`, ReferenceSessionInfoSchema, {
+    method: "POST", headers: mutationHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body),
+  });
+}
+export async function stopReference(): Promise<ReferenceSessionInfo | null> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
+  return request(`/api/reference/stop`, ReferenceSessionInfoSchema.nullable(), {
+    method: "POST", headers: mutationHeaders(),
+  });
+}
+
+export async function listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockModels(); }
+  return request(`/api/science/models`, ModelInfoSchema.array(), { signal });
+}
+
+/** UTC datetime-local value -> ISO string with `Z` (the API rejects naive datetimes). */
+export function toIsoUtc(localDateTime: string): string {
+  if (!localDateTime) return "";
+  const value = new Date(`${localDateTime}Z`);
+  return Number.isNaN(value.getTime()) ? "" : value.toISOString();
 }
