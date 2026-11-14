@@ -62,6 +62,12 @@ class JobManager:
 
             final = ss.run_examination(req, self._store, analysis_id, progress=progress)
             self._store.save(analysis_id, "final", final)  # idempotent; never lose a result
+            try:  # batch E6-Q: advisory only, and it must never change the job state
+                from app.services.ml_advisory import attach_ml_advisory
+
+                attach_ml_advisory(self._store, analysis_id)
+            except Exception:  # noqa: BLE001
+                logger.warning("could not attach the ML advisory to %s", analysis_id, exc_info=True)
             status = final.status
             state = "completed" if status in _COMPLETED else "inconclusive" if status == "INCONCLUSIVE" else "failed"
             self._update(analysis_id, state=state, stage="verdict", progress=1.0, final_status=status)
