@@ -40,22 +40,21 @@ Thumbs.db
 .env.*.local
 
 # ---------------- SAMAY data (never commit audio / results / models) ----------------
-data/reference/*
-data/synthetic/*
-data/results/*
-data/uploads/*
-data/models/*
-data/evidence/*
-data/reports/*
-models/*.joblib
-models/*.pkl
+# data/** is ignored except the directory placeholders (.gitkeep). The tree is
+# data/{reference,synthetic,results,uploads,evidence,reports,models}.
+data/**
+!data/**/
+!data/**/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.joblib
+*.pkl
+backups/
+data/logs/
 
-# keep directory placeholders tracked (the tree is data/{reference,synthetic,results,uploads})
-!data/reference/.gitkeep
-!data/synthetic/.gitkeep
-!data/results/.gitkeep
-!data/uploads/.gitkeep
-!data/models/.gitkeep
-!data/evidence/.gitkeep
-!data/reports/.gitkeep
-!models/.gitkeep
+# legacy prototypes keep their source; never their binaries
+tools/legacy_prototypes/**/*.wav
+
+# Local pure-Python wheels used to run the tests on this host
+.pylibs/
