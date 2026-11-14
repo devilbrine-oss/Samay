@@ -134,3 +134,47 @@ differences are autocorrelated, so the field stays **provisional / not validated
 No other contract value, threshold or tolerance changed. Contract files
 (`dsp/types.py`, `physics/config.py`, `schemas/science.py`, `schemas/convert.py`) are
 otherwise untouched.
+
+---
+
+## Repo hygiene (E0)
+
+Every move/delete in this section is byte-for-byte content-preserving (the only
+changes are the four renames required by the hygiene brief). No API, schema,
+threshold, algorithm or test expectation was touched.
+
+| Old path | New path / action |
+|---|---|
+| `Samay/` (nested clone, own `.git`) | removed **after** every wanted file was moved; nested `git log --oneline` saved first |
+| `Samay/.git/` | deleted (history preserved as text in `HISTORY.txt`) |
+| `Samay/extract_enf.py` | `tools/legacy_prototypes/engineer01/extract_enf.py` (moved) |
+| `Samay/detect_tampering.py` | `tools/legacy_prototypes/engineer01/detect_tampering.py` (moved) |
+| `Samay/2harmonics.py` | `tools/legacy_prototypes/engineer01/2harmonics.py` (moved) |
+| `Samay/main.py` | `tools/legacy_prototypes/engineer01/plot_spectrogram_main.py` (moved + renamed) |
+| `Samay/rec_into_tem.py` | `tools/legacy_prototypes/engineer01/rec_into_tem.py` (moved) |
+| `Samay/examiner.py` | `tools/legacy_prototypes/engineer01/prototype_examiner.py` (moved + renamed) |
+| `Samay/intake_evidence.py` | `tools/legacy_prototypes/engineer01/prototype_intake_evidence.py` (moved + renamed) |
+| `Samay/database.py` | `tools/legacy_prototypes/engineer01/prototype_database.py` (moved + renamed) |
+| `Samay/01_ENGINEER_01_IOT_AGENTIC_AI.md` | `tools/legacy_prototypes/engineer01/ENGINEER_01_IOT_AGENTIC_AI.md` (moved) |
+| `Samay/.git` log | `tools/legacy_prototypes/engineer01/HISTORY.txt` (created) |
+| `Samay/record.wav` | `tests/fixtures/real/record.wav` (moved; 0.7 MB < 20 MB) |
+| `Samay/tampered.wav` | `tests/fixtures/real/tampered.wav` (moved; 0.7 MB < 20 MB) |
+| `Samay/data/evidence/EV-20261111-111238/` | `tests/fixtures/legacy_e01/evidence/EV-20261111-111238/` (moved) |
+| `Samay/data/evidence/EV-20261111-123127/` | `tests/fixtures/legacy_e01/evidence/EV-20261111-123127/` (moved) |
+| `Samay/data/reports/AN-20261111-123540/` | `tests/fixtures/legacy_e01/reports/AN-20261111-123540/` (moved) |
+| `Samay/samay.db` | `tests/fixtures/legacy_e01/samay_prototype.db` (moved) |
+| `datasets/` | deleted — it held six `.gitkeep` placeholders and no tracked content |
+| `tools/legacy_prototypes/README.md` | created (reference-only warning + known problems) |
+| `tests/fixtures/real/PROVENANCE.md` | created (placeholders for what is not documented) |
+| `tests/fixtures/legacy_e01/README.md` | created (legacy format warning) |
+| `pyproject.toml` | created (`pip install -e .` packages `backend/app` as `app`) |
+| `data/{reference,synthetic,results,uploads,evidence,reports,models}/.gitkeep` | ensured present |
+| `.gitignore` | rewritten for `data/**` + `*.db` / `*.joblib` |
+| `backend/requirements.txt` | added `sqlalchemy>=2.0`, `pyserial>=3.5`, `alembic>=1.13` (nothing removed) |
+| `backend/app/main.py` docstring | stale "batch B5" label replaced by a neutral description (no code change) |
+
+Greps for `datasets/` were performed across code, docs, scripts, tests, README,
+`.gitignore` and the frontend; the only remaining user-facing mentions were in
+`docs/RUN_ME.md`, which now documents the `data/` layout. The four contract files
+(`dsp/types.py`, `physics/config.py`, `schemas/science.py`, `schemas/convert.py`)
+were not edited.
