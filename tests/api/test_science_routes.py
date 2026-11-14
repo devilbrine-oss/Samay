@@ -155,26 +155,26 @@ def test_examine_poll_and_all_artifacts(client):
 def test_404_analysis_not_found_and_result_not_ready(client):
     c, store, root = client
     assert c.get("/api/science/jobs/AN-ffffffff").status_code == 404
-    assert c.get("/api/science/jobs/AN-ffffffff").json()["code"] == "ANALYSIS_NOT_FOUND"
-    assert c.get("/api/analysis/AN-ffffffff/quality").json()["code"] == "ANALYSIS_NOT_FOUND"
+    assert c.get("/api/science/jobs/AN-ffffffff").json()["error"]["code"] == "ANALYSIS_NOT_FOUND"
+    assert c.get("/api/analysis/AN-ffffffff/quality").json()["error"]["code"] == "ANALYSIS_NOT_FOUND"
     store.save("AN-000000aa", "request",
                ExamineRequest(audio_path=str(root / "audio.wav"), reference_source=str(root / "ref.csv")))
     r = c.get("/api/analysis/AN-000000aa/match")
-    assert r.status_code == 404 and r.json()["code"] == "RESULT_NOT_READY"
+    assert r.status_code == 404 and r.json()["error"]["code"] == "RESULT_NOT_READY"
 
 
 def test_path_traversal_rejected(client):
     c, _, root = client
     r = _examine(c, root, audio_path="../evil.wav")
-    assert r.status_code == 400 and r.json()["code"] == "PATH_NOT_ALLOWED"
+    assert r.status_code == 400 and r.json()["error"]["code"] == "PATH_NOT_ALLOWED"
     r = _examine(c, root, audio_path="/etc/passwd")
-    assert r.status_code == 400 and r.json()["code"] == "PATH_NOT_ALLOWED"
+    assert r.status_code == 400 and r.json()["error"]["code"] == "PATH_NOT_ALLOWED"
 
 
 def test_bad_config_key_422_invalid_config(client):
     c, _, root = client
     r = _examine(c, root, extraction={"definitely_not_a_real_key": 1})
-    assert r.status_code == 422 and r.json()["code"] == "INVALID_CONFIG"
+    assert r.status_code == 422 and r.json()["error"]["code"] == "INVALID_CONFIG"
 
 
 def test_cors_and_openapi_and_health(client):
@@ -211,7 +211,7 @@ def test_upload_audio_and_range_requests(client):
 def test_upload_rejects_bad_extension(client):
     c, _, _ = client
     r = c.post("/api/science/upload-audio", files={"file": ("notes.txt", b"hello", "text/plain")})
-    assert r.status_code == 400 and r.json()["code"] == "UNSUPPORTED_AUDIO"
+    assert r.status_code == 400 and r.json()["error"]["code"] == "UNSUPPORTED_AUDIO"
 
 
 def test_reference_trace_window(client):
