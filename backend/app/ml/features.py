@@ -422,3 +422,80 @@ def to_matrix(records_or_dicts: Iterable[Any], names: Sequence[str]) -> np.ndarr
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"non-numeric feature {name!r} in row {i}: {value!r}") from exc
     return matrix
+
+
+# --------------------------------------------------------------------------- inference
+#: Features that cannot be derived from a ``QualityResult`` alone (they need the
+#: extracted traces or the inter-harmonic disagreement mask). They are NaN at
+#: inference time; the demo's training matrix keeps them so train/inference share
+#: one vector, and the model must tolerate them (the imputer is fitted on train).
+NOT_AVAILABLE_AT_INFERENCE: list[str] = [
+    "freq_variance_mhz2",
+    "disagreement_fraction",
+]
+
+
+def features_from_quality_result(quality: Any, *, duration_s: Optional[float] = None) -> dict:
+    """Build exactly ``FEATURE_NAMES_QUALITY`` from a pydantic ``QualityResult``.
+
+    Mapping (all values from the quality artifact, so inference needs no audio):
+
+    ``duration_s``               caller-supplied (the evidence manifest's duration)
+    ``valid_window_fraction``    ``QualityResult.valid_window_fraction``
+    ``clipping_ratio``           ``QualityResult.clipping_ratio``
+    ``noise_floor_db``           ``QualityResult.noise_floor_db``
+    ``spectral_entropy_median``  ``QualityResult.spectral_entropy_median``
+    ``harmonic_consistency_mhz`` ``QualityResult.harmonic_consistency_hz × 1000``
+    ``tracking_continuity_*``    from ``harmonic_quality[*].tracking_continuity``
+    ``n_harmonics``              ``len(QualityResult.harmonic_quality)``
+    ``n_harmonics_usable``       ``len(QualityResult.usable_harmonics)``
+    ``snr_db_median_hK``/``p10``/``peak_sharpness_median_hK``  per-harmonic entries
+    ``*_mean``/``*_min``         aggregates over harmonics 2–4
+
+    ``freq_variance_mhz2`` and ``disagreement_fraction`` are NaN (see
+    :data:`NOT_AVAILABLE_AT_INFERENCE`). Missing numbers stay NaN — never 0.
+    """
+    row: dict[str, float] = {name: float("nan") for name in FEATURE_NAMES_QUALITY}
+    if quality is None:
+        return row
+    row["duration_s"] = _float(duration_s)
+    row["valid_window_fraction"] = _float(_get(quality, ("valid_window_fraction",)))
+    row["clipping_ratio"] = _float(_get(quality, ("clipping_ratio",)))
+    row["noise_floor_db"] = _float(_get(quality, ("noise_floor_db",)))
+    row["spectral_entropy_median"] = _float(_get(quality, ("spectral_entropy_median",)))
+
+    consistency = _float(_get(quality, ("harmonic_consistency_hz",)))
+    if np.isfinite(consistency):
+        row["harmonic_consistency_mhz"] = consistency * 1000.0
+
+    harmonics = list(_get(quality, ("harmonic_quality",), []) or [])
+    usable = list(_get(quality, ("usable_harmonics",), []) or [])
+    row["n_harmonics"] = float(len(harmonics)) if harmonics else float("nan")
+    row["n_harmonics_usable"] = float(len(usable)) if harmonics else float("nan")
+
+    snr_medians: list[float] = []
+    snr_p10s: list[float] = []
+    sharpness: list[float] = []
+    continuities: list[float] = []
+    for entry in harmonics:
+        number = int(_get(entry, ("harmonic",), 0) or 0)
+        snr_median = _float(_get(entry, ("snr_db_median",)))
+        snr_p10 = _float(_get(entry, ("snr_db_p10",)))
+        peak = _float(_get(entry, ("peak_sharpness_median",)))
+        continuity = _float(_get(entry, ("tracking_continuity",)))
+        if number in REFERENCE_HARMONICS:
+            row[f"snr_db_median_h{number}"] = snr_median
+            row[f"snr_db_p10_h{number}"] = snr_p10
+            row[f"peak_sharpness_median_h{number}"] = peak
+        for values, bucket in ((snr_median, snr_medians), (snr_p10, snr_p10s),
+                               (peak, sharpness), (continuity, continuities)):
+            if np.isfinite(values):
+                bucket.append(values)
+
+    row["snr_db_median_mean"] = float(np.mean(snr_medians)) if snr_medians else float("nan")
+    row["snr_db_median_min"] = float(np.min(snr_medians)) if snr_medians else float("nan")
+    row["snr_db_p10_min"] = float(np.min(snr_p10s)) if snr_p10s else float("nan")
+    row["peak_sharpness_median_mean"] = float(np.mean(sharpness)) if sharpness else float("nan")
+    row["tracking_continuity_mean"] = float(np.mean(continuities)) if continuities else float("nan")
+    row["tracking_continuity_min"] = float(np.min(continuities)) if continuities else float("nan")
+    return row
