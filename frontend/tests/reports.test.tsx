@@ -121,7 +121,8 @@ describe("EvidenceManifest", () => {
     expect(screen.getAllByText("0".repeat(64)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByTestId("copy-hashes"));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(writeText.mock.calls[0][0]).toContain("final:");
+    const copied = writeText.mock.calls as unknown as string[][];
+    expect(copied[0][0]).toContain("final:");
     await waitFor(() => expect(screen.getByTestId("copied-badge")).toBeInTheDocument());
   });
 
