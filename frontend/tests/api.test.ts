@@ -99,12 +99,29 @@ describe("startExamination backend mode", () => {
     expect(urls[0]).toContain("/api/science/examine");
   });
 
-  it("posts to the integrated route when configured", async () => {
+  it("posts the evidence id to the integrated route when configured", async () => {
     const urls: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => { urls.push(url); return res(202, g.jobStatus("AN-1", "pending")); }));
+    const bodies: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      urls.push(url);
+      bodies.push(String(init?.body ?? ""));
+      return res(202, g.jobStatus("AN-1", "pending"));
+    }));
     const api = await loadApi("0", "integrated");
-    await api.startExamination({ audio_path: "a.wav", reference_source: "r.csv" });
+    await api.startExamination({ audio_path: "a.wav", reference_source: "r.csv", evidence_id: "EV-20261110-100000" });
     expect(urls[0]).toContain("/api/analysis/start");
+    expect(JSON.parse(bodies[0])).toMatchObject({
+      evidence_id: "EV-20261110-100000", reference_source: "r.csv",
+    });
+  });
+
+  it("refuses the integrated route without an evidence id", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const api = await loadApi("0", "integrated");
+    await expect(api.startExamination({ audio_path: "a.wav", reference_source: "r.csv" }))
+      .rejects.toMatchObject({ code: "EVIDENCE_REQUIRED" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
