@@ -6,8 +6,9 @@ Model B under the grouped protocol, saves models + cards, and writes
 ``ml_demo_report.md`` with denominators, confusion matrices, calibration and the
 deterministic-baseline comparison.
 
-Quality labels come from the OBJECTIVE generator SNR + measured valid fraction
-and duration — never from a match outcome.
+Quality labels come from the GENERATOR TRUTH only (per-harmonic ENF-to-noise dB,
+ENF presence, clip level, generated duration) through ``TRUTH_LABEL_RULE`` — never
+from a measured feature, so a model cannot recover its own label from its inputs.
 
 CLI:
     python -m app.experiments.ml_synthetic_demo --out-dir datasets/results/ml_demo --quick
@@ -47,19 +48,53 @@ EDIT_LABEL = {"cut": "cut", "splice": "insert_or_splice", "speed": "speed_change
 # >=8 usable), otherwise every label is "unusable" and a quality model cannot train.
 SNR_BY_CLIP = {"unedited": 12.0, "cut": 5.0, "splice": -6.0, "speed": -14.0}
 EVENT_TOLERANCE_S = 1.0
+
+# The ONE place the demo's labels are defined. Every input is generation truth: it
+# is fixed when the scenario is rendered and is never measured from the audio, so it
+# is independent of every feature the model sees (no label leakage).
+TRUTH_LABEL_RULE = {
+    "source": (
+        "synthetic generation truth only: per-harmonic ENF-to-noise dB, ENF present, "
+        "clipped fraction and generated duration; no measured feature, no match outcome"
+    ),
+    "t_weak_truth_db": 3.0,
+    "t_usable_truth_db": 8.0,
+    "min_usable_duration_s": 60.0,
+    "max_usable_clipped_fraction": 0.01,
+    "unusable": "ENF absent, or max(ENF-to-noise dB) < t_weak_truth_db",
+    "weak": "t_weak_truth_db <= max(ENF-to-noise dB) < t_usable_truth_db, "
+            "or usable-range but duration < min_usable_duration_s "
+            "or clipped fraction > max_usable_clipped_fraction",
+    "usable": "max(ENF-to-noise dB) >= t_usable_truth_db and duration >= min_usable_duration_s "
+              "and clipped fraction <= max_usable_clipped_fraction",
+}
 QUICK = {"n_sessions": 12, "duration_s": 90.0, "reference_duration_s": 900.0}
 FULL = {"n_sessions": 24, "duration_s": 180.0, "reference_duration_s": 3600.0}
 
 
-def _objective_quality_label(snr_db: float, features: dict) -> str:
-    """Objective synthetic criterion (generator SNR + measured validity/duration)."""
-    valid = float(features.get("valid_window_fraction", np.nan))
-    duration = float(features.get("duration_s", np.nan))
-    if snr_db < 3.0 or (np.isfinite(valid) and valid < 0.30) or (np.isfinite(duration) and duration < 60.0):
+def truth_quality_label(*, enf_to_noise_db: float | Sequence[float] | None,
+                        duration_s: float, enf_present: bool = True,
+                        clipped_fraction: float = 0.0) -> str:
+    """Map GENERATION TRUTH to usable/weak/unusable (see ``TRUTH_LABEL_RULE``).
+
+    Every argument is known before the audio exists, so the label is independent of
+    any measured feature and cannot be re-derived from the model's inputs.
+    """
+    rule = TRUTH_LABEL_RULE
+    if not enf_present or enf_to_noise_db is None:
         return "unusable"
-    if snr_db >= 8.0 and (not np.isfinite(valid) or valid >= 0.70):
-        return "usable"
-    return "weak"
+    values = [float(v) for v in np.atleast_1d(enf_to_noise_db)] if not isinstance(
+        enf_to_noise_db, (int, float)) else [float(enf_to_noise_db)]
+    finite = [v for v in values if np.isfinite(v)]
+    if not finite or max(finite) < rule["t_weak_truth_db"]:
+        return "unusable"
+    if max(finite) < rule["t_usable_truth_db"]:
+        return "weak"
+    if duration_s < rule["min_usable_duration_s"]:
+        return "weak"
+    if clipped_fraction > rule["max_usable_clipped_fraction"]:
+        return "weak"
+    return "usable"
 
 
 def _artifacts_from(scenario: Any, engine: Any, extraction_cfg: Any, edit_cfg: Any) -> RecordingArtifacts:
@@ -138,7 +173,11 @@ def run_ml_demo(*, out_dir: str | Path, quick: bool = False, seed: int = 42,
                                             scenario_id=sample_id)
             artifacts = _artifacts_from(scenario, engine, extraction_cfg, edit_cfg)
             features = recording_quality_features(artifacts)
-            label = _objective_quality_label(SNR_BY_CLIP[kind], features)
+            label = truth_quality_label(
+                enf_to_noise_db=SNR_BY_CLIP[kind],
+                duration_s=float(scenario.audio.duration_s),
+                clipped_fraction=float(getattr(scenario.audio, "clipped_fraction", 0.0) or 0.0),
+            )
             truth = [{"type": e.type, "t_start_s": e.t_start_s, "t_end_s": e.t_end_s}
                      for e in scenario.edits]
             records.append(SampleRecord(
@@ -176,7 +215,8 @@ def run_ml_demo(*, out_dir: str | Path, quick: bool = False, seed: int = 42,
         "generator": engine.generator_id, "event_tolerance_s": EVENT_TOLERANCE_S,
         "n_records": len(records), "n_sessions": sessions, "devices": list(DEVICES),
         "split_sizes": {k: len(v) for k, v in split.items()},
-        "label_policy": "objective generator SNR + measured valid fraction/duration; never a match outcome",
+        "label_policy": TRUTH_LABEL_RULE["source"],
+        "truth_label_rule": TRUTH_LABEL_RULE,
         "models": {}, "event_level": evaluate_event_level(event_context, tolerance_s=EVENT_TOLERANCE_S),
     }
 
@@ -186,6 +226,8 @@ def run_ml_demo(*, out_dir: str | Path, quick: bool = False, seed: int = 42,
         quality_model = train_quality_model(
             to_matrix(quality_rows, FEATURE_NAMES_QUALITY), labels, groups, seed=seed,
             data_kinds=(DATA_KIND,), cv_splits=cv_splits, include_hist=include_hist)
+        quality_model.trained_on = {**(quality_model.trained_on or {}),
+                                    "truth_label_rule": TRUTH_LABEL_RULE}
         path = registry.save_model(quality_model, "ml_demo_quality")
         report["models"]["quality"] = {
             "trained": True, "path": str(path), "metrics": quality_model.metrics,
@@ -230,6 +272,11 @@ def _render_report(report: dict) -> str:
         f"- split sizes (whole sessions): {report['split_sizes']}",
         f"- event tolerance: {report['event_tolerance_s']} s",
         f"- label policy: {report['label_policy']}",
+        "",
+        "## Truth-label rule",
+        f"- unusable: {TRUTH_LABEL_RULE['unusable']}",
+        f"- weak: {TRUTH_LABEL_RULE['weak']}",
+        f"- usable: {TRUTH_LABEL_RULE['usable']}",
         "",
         "## Models",
     ]
