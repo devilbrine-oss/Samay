@@ -136,8 +136,24 @@ export async function listScenarios(signal?: AbortSignal): Promise<DemoScenario[
 
 export async function startExamination(req: ExamineRequest, signal?: AbortSignal): Promise<JobStatus> {
   if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockJob("AN-PLACEHOLDER", "running"); }
-  const path = BACKEND_MODE === "integrated" ? "/api/analysis/start" : "/api/science/examine";
-  return request(path, JobStatusSchema, {
+  if (BACKEND_MODE === "integrated") {
+    // Integrated mode runs the examiner over an INGESTED evidence id, never a path.
+    if (!req.evidence_id) {
+      throw new ApiError(400, "EVIDENCE_REQUIRED", "integrated mode needs an ingested evidence id");
+    }
+    const body: AnalysisStartRequest = {
+      evidence_id: req.evidence_id,
+      reference_source: req.reference_source,
+      claimed_interval_utc: req.claimed_interval_utc ?? null,
+    };
+    return request(`/api/analysis/start`, JobStatusSchema, {
+      method: "POST",
+      headers: mutationHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+      signal,
+    });
+  }
+  return request(`/api/science/examine`, JobStatusSchema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
