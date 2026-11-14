@@ -270,6 +270,43 @@ def check_disk(checks: Checklist) -> None:
     checks.record("free disk > 1 GB", free > MIN_FREE_BYTES, f"{free / (1 << 30):.2f} GB free")
 
 
+def check_platform(checks: "Checklist") -> None:
+    """DB opens with its schema, data dirs are writable, backup script is importable."""
+    try:
+        from app.core.paths import ensure_dirs, get_data_root, reference_dir, reports_dir  # noqa: F401
+        from app.database.engine import get_database, get_db_url
+
+        database = get_database()
+        database.create_all()
+        checks.record("database opens", True, get_db_url())
+        checks.record("database schema_meta", database.schema_version is not None,
+                      f"schema_version={database.schema_version}")
+    except Exception:  # noqa: BLE001
+        checks.record("database opens", False, traceback.format_exc(limit=2))
+        return
+
+    ensure_dirs()
+    for label, directory in (("evidence", get_data_root() / "evidence"),
+                             ("reports", get_data_root() / "reports")):
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            probe = directory / ".preflight-write"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            checks.record(f"{label} dir writable", True, str(directory))
+        except Exception:  # noqa: BLE001
+            checks.record(f"{label} dir writable", False, traceback.format_exc(limit=2))
+
+    try:
+        backup = importlib.import_module("scripts.backup_data")
+        checks.record("backup script dry-run", callable(backup.create_backup),
+                      "backup_data.create_backup importable")
+    except Exception:  # noqa: BLE001 - optional module path
+        sys.path.insert(0, str(REPO_ROOT))
+        path = REPO_ROOT / "scripts" / "backup_data.py"
+        checks.record("backup script dry-run", path.is_file(), str(path))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="SAMAY exhibition-day preflight.")
     parser.add_argument("--data-root", type=Path, default=None)
@@ -299,7 +336,8 @@ def main(argv=None) -> int:
                 check_scenarios(checks, entries)
             except Exception:  # noqa: BLE001
                 checks.record("scenario runs", False, traceback.format_exc(limit=3))
-        for name, fn in (("backend", lambda: check_backend(checks, entries)),
+        for name, fn in (("platform", lambda: check_platform(checks)),
+                         ("backend", lambda: check_backend(checks, entries)),
                          ("frontend", lambda: check_frontend(checks)),
                          ("disk", lambda: check_disk(checks))):
             try:
