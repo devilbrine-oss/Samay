@@ -1,0 +1,15 @@
+{
+  "evidence_id": "EV-20261111-123127",
+  "device_id": "SAMAY-ESP32-01",
+  "evidence_sha256": "0cd7b2a38400b56d055d72904b7f81d7ac0c8c23d476b2b93c63c068b04bbac8",
+  "original_filename": "tampered.wav",
+  "saved_path": "data\\evidence\\EV-20261111-123127\\original.wav",
+  "sample_rate_hz": 16000,
+  "channels": 1,
+  "duration_seconds": 21.81,
+  "codec": "PCM WAV",
+  "intake_utc": "2026-11-11T12:31:27.834430+00:00",
+  "reference_session_id": null,
+  "known_transformations": [],
+  "consent_recorded": true
+}
