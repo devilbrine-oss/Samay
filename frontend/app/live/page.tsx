@@ -8,6 +8,7 @@ import { Card } from "@/components/Card";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { PlaceholderBanner } from "@/components/PlaceholderBanner";
+import { DeviceCard } from "@/components/live/DeviceCard";
 import { SkeletonCard } from "@/components/Skeleton";
 
 export default function LivePage(): JSX.Element {
@@ -66,6 +67,7 @@ export default function LivePage(): JSX.Element {
   return (
     <div className="space-y-4">
       <PlaceholderBanner kind={ref?.data_kind} />
+      <DeviceCard />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">{t("nav.live")}</h1>
         {ref && <DataKindBadge kind={ref.data_kind} />}
