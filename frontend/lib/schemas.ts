@@ -347,3 +347,210 @@ export const UploadAudioResponseSchema = z.object({
   original_name: z.string(),
 }).passthrough();
 export type UploadAudioResponse = z.infer<typeof UploadAudioResponseSchema>;
+
+// --------------------------------------------------------------------------- platform (batch E5-F)
+// Mirrors backend/app/schemas/platform.py. Result models are .passthrough().
+export const EvidenceStatusSchema = z.enum(["received", "verified", "rejected", "archived"]);
+export type EvidenceStatus = z.infer<typeof EvidenceStatusSchema>;
+
+export const EvidenceManifestSchema = z.object({
+  schema_version: z.string(),
+  evidence_id: z.string(),
+  original_filename: z.string(),
+  original_path: z.string(),
+  working_copy_path: z.string().nullable(),
+  size_bytes: z.number(),
+  sha256: z.string(),
+  hash_algorithm: z.string(),
+  codec: z.string().nullable(),
+  sample_rate_hz: z.number().nullable(),
+  n_channels: z.number().nullable(),
+  duration_s: z.number().nullable(),
+  bit_depth: z.number().nullable(),
+  intake_utc: iso,
+  source: z.string(),
+  transfer_method: z.string(),
+  recorder_device: z.string().nullable(),
+  recording_start_utc: iso.nullable(),
+  clock_uncertainty_ms: z.number().nullable(),
+  environment: z.string().nullable(),
+  source_distance_m: z.number().nullable(),
+  consent_recorded: z.boolean(),
+  consent_note: z.string().nullable(),
+  data_kind: DataKindSchema,
+  known_transformations: z.array(z.string()),
+  status: EvidenceStatusSchema,
+  notes: z.string().nullable(),
+  duplicate_of: z.string().nullable(),
+}).passthrough();
+export type EvidenceManifest = z.infer<typeof EvidenceManifestSchema>;
+
+export const EvidenceVerifySchema = z.object({
+  ok: z.boolean(),
+  sha256_expected: z.string(),
+  sha256_actual: z.string(),
+  checked_utc: iso.nullable(),
+});
+export type EvidenceVerify = z.infer<typeof EvidenceVerifySchema>;
+
+export const AnalysisStateNameSchema = z.enum([
+  "RECEIVED", "HASHED", "INSPECTED", "REJECTED_FILE", "QUALITY_CHECK", "INSUFFICIENT_SIGNAL",
+  "EXTRACTED", "REFERENCE_SEARCH", "MATCH_EVALUATION", "EDIT_REVIEW", "REPORT_READY", "CLOSED",
+  "TECHNICAL_FAILURE",
+]);
+export type AnalysisStateName = z.infer<typeof AnalysisStateNameSchema>;
+
+export const StateTransitionSchema = z.object({
+  analysis_id: z.string(),
+  from_state: AnalysisStateNameSchema.nullable(),
+  to_state: AnalysisStateNameSchema,
+  at_utc: iso,
+  tool: z.string().nullable(),
+  duration_ms: z.number().nullable(),
+  ok: z.boolean(),
+  message: z.string().nullable(),
+});
+export type StateTransition = z.infer<typeof StateTransitionSchema>;
+
+export const AnalysisRunSchema = z.object({
+  analysis_id: z.string(),
+  evidence_id: z.string().nullable(),
+  reference_source: z.string().nullable(),
+  claimed_interval_utc: z.tuple([iso, iso]).nullable(),
+  state: AnalysisStateNameSchema,
+  final_status: StatusSchema.nullable(),
+  created_utc: iso,
+  updated_utc: iso,
+  algorithm_version: z.string(),
+  config_hash: z.string().nullable(),
+  error: z.string().nullable(),
+  executor: z.enum(["science_examiner", "agent"]),
+  transitions: z.array(StateTransitionSchema),
+}).passthrough();
+export type AnalysisRun = z.infer<typeof AnalysisRunSchema>;
+
+export const AnalysisStartRequestSchema = z.object({
+  evidence_id: z.string(),
+  reference_source: z.string(),
+  claimed_interval_utc: z.tuple([iso, iso]).nullable().optional(),
+  extraction: z.record(z.unknown()).nullable().optional(),
+});
+export type AnalysisStartRequest = z.infer<typeof AnalysisStartRequestSchema>;
+
+export const ReferenceSessionInfoSchema = z.object({
+  session_id: z.string(),
+  device_id: z.string().nullable(),
+  source_kind: z.enum(["measured_raw", "prerecorded_trace", "synthetic"]),
+  data_kind: DataKindSchema,
+  start_utc: iso.nullable(),
+  end_utc: iso.nullable(),
+  n_blocks: z.number(),
+  n_samples: z.number(),
+  n_gaps: z.number(),
+  fs_nominal_hz: z.number().nullable(),
+  clock_sync_source: z.string().nullable(),
+  clock_uncertainty_ms: z.number().nullable(),
+  status: z.enum(["active", "closed", "aborted"]),
+  path: z.string(),
+  calibration_id: z.string().nullable(),
+  created_utc: iso.nullable(),
+}).passthrough();
+export type ReferenceSessionInfo = z.infer<typeof ReferenceSessionInfoSchema>;
+
+export const DeviceStatusSchema = z.object({
+  device_id: z.string(),
+  connected: z.boolean(),
+  data_kind: DataKindSchema,
+  last_seen_utc: iso.nullable(),
+  firmware_version: z.string().nullable(),
+  uptime_s: z.number().nullable(),
+  blocks_received: z.number(),
+  blocks_dropped: z.number(),
+  crc_errors: z.number(),
+  last_sequence: z.number().nullable(),
+  fs_nominal_hz: z.number().nullable(),
+  fs_est_hz: z.number().nullable(),
+}).passthrough();
+export type DeviceStatus = z.infer<typeof DeviceStatusSchema>;
+
+export const ReferenceStatusSchema = z.object({
+  device: DeviceStatusSchema.nullable(),
+  active_session: ReferenceSessionInfoSchema.nullable(),
+  healthy: z.boolean(),
+  warnings: z.array(z.string()),
+  data_kind: DataKindSchema,
+}).passthrough();
+export type ReferenceStatus = z.infer<typeof ReferenceStatusSchema>;
+
+export const ReferenceLatestSchema = z.object({
+  session_id: z.string().nullable(),
+  timestamp_utc: iso.nullable(),
+  frequency_hz: z.number().nullable(),
+  quality: z.number().nullable(),
+  gap_flag: z.boolean(),
+  data_kind: DataKindSchema,
+  note: z.string().nullable(),
+}).passthrough();
+export type ReferenceLatest = z.infer<typeof ReferenceLatestSchema>;
+
+export const SerialPortSchema = z.object({ device: z.string(), description: z.string() });
+export type SerialPort = z.infer<typeof SerialPortSchema>;
+
+export const ReportDocumentSchema = z.object({
+  report_id: z.string(),
+  analysis_id: z.string(),
+  evidence_id: z.string().nullable(),
+  language: z.enum(["en", "ne"]),
+  created_utc: iso,
+  status: StatusSchema,
+  timestamp_assessment: StatusSchema.nullable(),
+  headline: z.string(),
+  summary_sentences: z.array(z.string()),
+  key_numbers: z.record(z.string()),
+  quality_lines: z.array(z.string()),
+  match_lines: z.array(z.string()),
+  edit_lines: z.array(z.string()),
+  limitations: z.array(z.string()),
+  reason_codes: z.array(ReasonCodeSchema),
+  provenance: z.record(z.string()),
+  hashes: z.record(z.string()),
+  algorithm_version: z.string(),
+  template_version: z.string(),
+  generated_by: z.enum(["deterministic_template", "llm_explained"]),
+  text_markdown: z.string(),
+}).passthrough();
+export type ReportDocument = z.infer<typeof ReportDocumentSchema>;
+
+export const ReportManifestSchema = z.object({
+  analysis_id: z.string(),
+  created_utc: iso,
+  artifacts: z.array(z.object({
+    analysis_id: z.string(), name: z.string(), relative_path: z.string(),
+    sha256: z.string(), size_bytes: z.number(), artifact_type: z.string(),
+    created_utc: iso.nullable(),
+  }).passthrough()),
+  manifest_sha256: z.string(),
+}).passthrough();
+export type ReportManifest = z.infer<typeof ReportManifestSchema>;
+
+export const ModelInfoSchema = z.object({
+  name: z.string(),
+  kind: z.enum(["quality", "edit"]),
+  sha256: z.string(),
+  hash_ok: z.boolean(),
+  trained_on_data_kinds: z.array(z.string()),
+  model_version: z.string(),
+  advisory: z.boolean(),
+  card_path: z.string().nullable(),
+  notes: z.array(z.string()),
+}).passthrough();
+export type ModelInfo = z.infer<typeof ModelInfoSchema>;
+
+export const HealthSchema = z.object({
+  status: z.string(),
+  algorithm_version: z.string(),
+  synthetic_demo_available: z.boolean(),
+  database: z.enum(["ok", "unavailable"]),
+  evidence_count: z.number(),
+}).passthrough();
+export type Health = z.infer<typeof HealthSchema>;
