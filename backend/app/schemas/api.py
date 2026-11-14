@@ -50,6 +50,9 @@ class HealthResponse(BaseModel):
     status: str
     algorithm_version: str
     synthetic_demo_available: bool
+    # Batch E5-Q additions (defaults keep older clients and tests working).
+    database: Literal["ok", "unavailable"] = "unavailable"
+    evidence_count: int = 0
 
 
 class ReferenceTraceWindow(BaseModel):
