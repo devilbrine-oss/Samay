@@ -3,58 +3,101 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.pyd
 .Python
-build/
-dist/
-*.egg-info/
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
 .eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
+*.egg-info/
+*.egg
+.installed.cfg
+MANIFEST
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 .coverage
 .coverage.*
 htmlcov/
+.tox/
+.nox/
 .venv/
 venv/
 env/
+ENV/
+.pylibs/
 
-# ---------------- Node / Next.js ----------------
+# ---------------- Node / Next.js / Frontend ----------------
 node_modules/
 .next/
-out/
+/out/
 .turbo/
+.vercel/
+coverage/
+.vitest/
 npm-debug.log*
+yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 *.tsbuildinfo
+next-env.d.ts.bak
 
 # ---------------- Editors / OS ----------------
 .idea/
 .vscode/
+*.swp
+*.swo
+*~
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# ---------------- Local env ----------------
+# ---------------- Local Environment ----------------
 .env
 .env.local
 .env.*.local
+!.env.example
+!.env.local.example
 
-# ---------------- SAMAY data (never commit audio / results / models) ----------------
-# data/** is ignored except the directory placeholders (.gitkeep). The tree is
-# data/{reference,synthetic,results,uploads,evidence,reports,models}.
+# ---------------- SAMAY Runtime Data, Databases & Models ----------------
+# Never commit audio recordings, analysis results, SQLite databases, or trained model binaries.
+# Keep directory placeholders (.gitkeep) tracked in git.
 data/**
 !data/**/
 !data/**/.gitkeep
+data/logs/
+
+models/**
+!models/**/
+!models/**/.gitkeep
+
+datasets/**
+!datasets/**/
+!datasets/**/.gitkeep
+
+backups/
 *.db
 *.db-wal
 *.db-shm
+*.sqlite
+*.sqlite3
 *.joblib
 *.pkl
-backups/
-data/logs/
+*.log
 
-# legacy prototypes keep their source; never their binaries
+# Legacy prototypes keep their source; never commit their audio binaries
 tools/legacy_prototypes/**/*.wav
-
-# Local pure-Python wheels used to run the tests on this host
-.pylibs/
+tools/legacy_prototypes/**/*.flac
