@@ -59,7 +59,7 @@ class QualityConfig(_Cfg):
     snr_weak_db: float = 3.0
     valid_fraction_usable: float = 0.70
     valid_fraction_weak: float = 0.30
-    min_usable_duration_s: float = 60.0
+    min_usable_duration_s: float = 25.0  # DEMO: lowered from 60.0 for <= 30s live demos
     max_clipping_ratio: float = 0.01
     harmonic_disagreement_max_hz: float = 0.02  # |f0_k - f0_ref_harmonic| tolerance (fundamental-equiv)
     noise_band_inner_hz: float = 2.0  # noise band = [c-outer,c-inner] U [c+inner,c+outer]
@@ -73,8 +73,8 @@ class ExtractionConfig(_Cfg):
     band_half_width_hz: float = 1.0  # narrow band around k*nominal (blueprint: ~0.5-1 Hz)
     work_fs_factor: float = 2.4  # work rate ~ 2.4 * centre (blueprint rule of thumb)
     bandpass_order: int = 6
-    window_s: float = 16.0  # STFT window (PROVISIONAL; bin spacing = 1/window_s before zero-padding)
-    hop_s: float = 1.0
+    window_s: float = 8.0  # DEMO: lowered from 16.0 for <= 30s live demos (bin spacing = 1/window_s before zero-padding)
+    hop_s: float = 0.5  # DEMO: lowered from 1.0 for finer time resolution in 30s demos
     window_function: Literal["hann", "hamming"] = "hann"
     zero_pad_factor: int = 8
     peak_interpolation: Literal["parabolic_log", "none"] = "parabolic_log"
@@ -91,7 +91,7 @@ class ExtractionConfig(_Cfg):
 class MatchConfig(_Cfg):
     nominal_hz: float = NOMINAL_HZ
     step_s: float = 1.0  # both traces must be on this grid
-    min_overlap_s: float = 60.0
+    min_overlap_s: float = 25.0  # DEMO: lowered from 60.0 for <= 30s live demos
     min_valid_fraction: float = 0.60  # valid overlapped samples / total overlap
     detrend: Literal["none", "mean", "linear", "moving_mean"] = "mean"
     detrend_window_s: float = 120.0  # used by moving_mean

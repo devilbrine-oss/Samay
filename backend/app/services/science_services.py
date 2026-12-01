@@ -682,11 +682,34 @@ def _make_failure_final(
     )
 
 
-def _narrowband_phase(artifacts: ExtractionArtifacts, cfg: ExtractionConfig) -> PhaseProduct | None:
+def _narrowband_phase(
+    artifacts: ExtractionArtifacts,
+    cfg: ExtractionConfig,
+    audio: AudioData | None = None,
+) -> PhaseProduct | None:
+    """Build an edge-trimmed analytic PhaseProduct for the primary harmonic."""
     product = artifacts.products.get(int(cfg.primary_harmonic))
-    if product is None:
-        return None
-    return getattr(product, "phase", None)
+    existing = getattr(product, "phase", None) if product is not None else None
+    if existing is not None or audio is None or audio.samples.size == 0:
+        return existing
+    from app.detection.phase import phase_product
+    from app.dsp.filtering import narrowband_filter, settle_time_s
+    from app.dsp.preprocessing import remove_dc, to_work_rate
+
+    k = int(cfg.primary_harmonic)
+    centre = k * float(cfg.nominal_hz)
+    x = remove_dc(audio.samples)
+    work, work_fs = to_work_rate(x, float(audio.sample_rate_hz), centre_hz=centre, factor=cfg.work_fs_factor)
+    nb_sig = narrowband_filter(
+        work, work_fs, centre_hz=centre, half_width_hz=cfg.band_half_width_hz, order=cfg.bandpass_order
+    )
+    pp = phase_product(nb_sig, work_fs, harmonic=k, centre_hz=centre)
+    trim_s = max(2.0, float(settle_time_s(work_fs, max(1.0, centre - cfg.band_half_width_hz), cfg.bandpass_order)))
+    trim_n = int(round(trim_s * work_fs))
+    if 2 * trim_n < pp.phase_rad.shape[0]:
+        pp.phase_rad[:trim_n] = np.nan
+        pp.phase_rad[-trim_n:] = np.nan
+    return pp
 
 
 def run_examination(
@@ -778,7 +801,7 @@ def run_examination(
             edits = _detect_edits_from_trace(
                 audio_trace,
                 cfgs["edits"],
-                narrowband_phase=_narrowband_phase(artifacts, cfgs["extraction"]),
+                narrowband_phase=_narrowband_phase(artifacts, cfgs["extraction"], audio=audio),
                 analysis_id=analysis_id,
             )
             store.save(analysis_id, "edits", edits)

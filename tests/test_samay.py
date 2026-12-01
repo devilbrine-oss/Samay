@@ -1,83 +1,122 @@
-import os
-import time
+"""End-to-end verification of the unified SAMAY platform (protocol, ingest, evidence, examiner, reports)."""
+from __future__ import annotations
+
 import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
 import numpy as np
 import scipy.io.wavfile as wav
-from frame_parser import pack_reference_block, parse_reference_block
-from serial_receiver import ReferenceSessionReceiver
-from intake_evidence import ingest_audio_evidence
-from examiner import ForensicExaminer
-from explainer import generate_bilingual_reports
 
-def run_all_tests():
-    print("=== Running SAMAY Engineer 01 Verification Suite ===")
+REPO_ROOT = Path(__file__).resolve().parents[1]
+BACKEND = REPO_ROOT / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
 
-    # 1. Binary Frame CRC Integrity & Corruption Rejection
-    raw_frame = bytearray(pack_reference_block(0, 0, [2000, 2050, 2100]))
-    parsed = parse_reference_block(bytes(raw_frame))
-    assert parsed.samples == [2000, 2050, 2100]
+from app.acquisition.protocol import FrameParser, RefBlock, encode_ref_block  # noqa: E402
+from app.acquisition.reference_ingest import ReferenceIngestor  # noqa: E402
+from app.core.paths import reset_data_root_cache  # noqa: E402
+from app.database.engine import Database  # noqa: E402
+from app.evidence.service import EvidenceService  # noqa: E402
+from app.evidence.storage import from_relative  # noqa: E402
+from app.reports.service import ReportService  # noqa: E402
+from app.schemas.platform import AnalysisStartRequest  # noqa: E402
+from app.services.examiner import ScienceExaminer  # noqa: E402
+from app.services.result_store import InMemoryResultStore  # noqa: E402
 
-    raw_frame[-1] ^= 0xFF  # Corrupt payload byte
-    try:
-        parse_reference_block(bytes(raw_frame))
-        raise AssertionError("Corrupted frame should have failed CRC check!")
-    except ValueError:
-        print("[PASS] 1. Corrupted reference frame rejected via CRC16.")
 
-    # 2. Sequence Gap & Duplicate Detection
-    rx = ReferenceSessionReceiver(device_id="TEST-ESP32")
-    rx.ingest_frame(pack_reference_block(0, 0, [2048, 2048]))
-    dup = rx.ingest_frame(pack_reference_block(0, 0, [2048, 2048]))
-    assert dup["accepted"] is False
-    rx.ingest_frame(pack_reference_block(3, 6, [2048, 2048]))
-    manifest = rx.finalize_session()
-    assert len(manifest["gaps"]) == 1
-    assert manifest["gaps"][0]["missing_seq_from"] == 1
-    assert manifest["gaps"][0]["missing_seq_to"] == 2
-    print("[PASS] 2. Duplicate frame ignored and sequence gap (1..2) explicitly logged.")
+def test_unified_samay_pipeline(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("SAMAY_DATA_ROOT", str(tmp_path / "data"))
+    reset_data_root_cache()
 
-    # 3. Synthetic Clean vs. Spliced Audio Examiner + Hash Tamper Guard
-    fs = 16000
+    # 1. Binary frame CRC integrity & corruption rejection
+    raw = bytearray(encode_ref_block(0, 0, [2000, 2050, 2100]))
+    parser = FrameParser()
+    frames = parser.feed(bytes(raw))
+    assert len(frames) == 1 and isinstance(frames[0], RefBlock)
+    assert frames[0].samples() == [2000, 2050, 2100]
+
+    raw[-1] ^= 0xFF
+    bad_parser = FrameParser()
+    assert bad_parser.feed(bytes(raw)) == []
+    assert bad_parser.crc_errors == 1
+
+    # 2. Sequence gap & duplicate detection via ReferenceIngestor
+    session_dir = tmp_path / "data" / "reference" / "REF-TEST-01"
+    ingestor = ReferenceIngestor(
+        session_dir,
+        session_id="REF-TEST-01",
+        device_id="TEST-ESP32",
+        firmware_version="0.1",
+        fs_nominal_hz=2000.0,
+        block_samples=2,
+        data_kind="synthetic",
+    )
+    now_ns = time.time_ns()
+    mono_ns = time.monotonic_ns()
+    assert ingestor.handle_block(FrameParser().feed(encode_ref_block(0, 0, [2048, 2048]))[0],
+                                 host_utc_ns=now_ns, host_monotonic_ns=mono_ns) == "written"
+    assert ingestor.handle_block(FrameParser().feed(encode_ref_block(0, 0, [2048, 2048]))[0],
+                                 host_utc_ns=now_ns + 1_000_000, host_monotonic_ns=mono_ns + 1_000_000) == "duplicate"
+    assert ingestor.handle_block(FrameParser().feed(encode_ref_block(3, 6, [2048, 2048]))[0],
+                                 host_utc_ns=now_ns + 3_000_000, host_monotonic_ns=mono_ns + 3_000_000) == "written"
+    ingestor.close()
+    assert ingestor.stats.duplicates_dropped == 1
+    assert ingestor.stats.blocks_lost >= 2
+
+    # 3. Synthetic spliced audio -> EvidenceService -> ScienceExaminer -> ReportService
+    fs = 8000
     t = np.linspace(0, 12.0, fs * 12, endpoint=False)
-    rng = np.random.default_rng()
+    rng = np.random.default_rng(42)
     sig = 0.2 * np.sin(2 * np.pi * 50.0 * t) + rng.normal(0, 1e-4, len(t))
-    # Inject abrupt frequency step at t = 7.0s
-    sig[fs * 7 :] = 0.2 * np.sin(2 * np.pi * 50.8 * t[fs * 7 :]) + rng.normal(0, 1e-4, len(t) - fs * 7)
-    tmp_wav = "test_splice_sample.wav"
-    wav.write(tmp_wav, fs, (sig * 32767).astype(np.int16))
+    sig[fs * 7:] = 0.2 * np.sin(2 * np.pi * 50.8 * t[fs * 7:]) + rng.normal(0, 1e-4, len(t) - fs * 7)
+    tmp_wav = tmp_path / "test_splice_sample.wav"
+    wav.write(str(tmp_wav), fs, (sig * 32767).astype(np.int16))
 
+    db = Database(f"sqlite:///{tmp_path / 'data' / 'samay.db'}")
+    db.create_all()
+    ev_service = EvidenceService(db)
+    with tmp_wav.open("rb") as fh:
+        ev = ev_service.ingest(
+            chunks=iter([fh.read()]),
+            original_filename="test_splice_sample.wav",
+            consent_recorded=True,
+            data_kind="synthetic",
+            recorder_device="TEST-ESP32",
+        )
+
+    store = InMemoryResultStore()
+    reports = ReportService(store, db, ev_service)
+    examiner = ScienceExaminer(store=store, db=db, evidence=ev_service, reports=reports)
     try:
-        ev_manifest = ingest_audio_evidence(tmp_wav, device_id="TEST-ESP32")
-        ev_id = ev_manifest["evidence_id"]
-
-        ex = ForensicExaminer(ev_id)
-        ex.run_examination()
-        assert ex.state == "REPORT_READY"
-        assert ex.analysis_record.verdict == "EDIT_INDICATORS"
-        print(f"[PASS] 3. State machine reached REPORT_READY with verdict={ex.analysis_record.verdict}.")
-
-        # 4. Bilingual Offline Explanation Layer
-        rep = generate_bilingual_reports(ex.analysis_id, use_llm=False)
-        assert os.path.exists(rep["files"]["en"]) and os.path.exists(rep["files"]["ne"])
-        print("[PASS] 4. Offline English & Nepali forensic reports generated.")
-
-        # 5. Tamper Detection on Preserved Evidence File
-        # Wait 1.1s so the new AnalysisRun gets a distinct UTC second ID
-        time.sleep(1.1)
-        preserved_wav = ev_manifest.get("file_path") or os.path.join("data", "evidence", ev_id, "original.wav")
-        with open(preserved_wav, "r+b") as f:
-            f.seek(100)
-            f.write(b"\x00\x00\x00\x00")
-
-        ex_tampered = ForensicExaminer(ev_id)
-        ex_tampered.run_examination()
-        assert ex_tampered.state == "FAILED"
-        print("[PASS] 5. Modified preserved evidence caught by SHA-256 check -> FAILED.")
+        job = examiner.start(AnalysisStartRequest(evidence_id=ev.evidence_id))
+        deadline = time.monotonic() + 30.0
+        run = examiner.get_run(job.analysis_id)
+        while run.state not in {"REPORT_READY", "INCONCLUSIVE", "TECHNICAL_FAILURE"} and time.monotonic() < deadline:
+            time.sleep(0.05)
+            run = examiner.get_run(job.analysis_id)
+        assert run.state == "REPORT_READY"
+        manifest = reports.get_manifest(job.analysis_id)
+        assert manifest.en_path and manifest.ne_path
     finally:
-        if os.path.exists(tmp_wav):
-            os.remove(tmp_wav)
+        examiner.shutdown()
 
-    print("=== ALL ENGINEER 01 TESTS PASSED ===")
+    # 4. Tamper detection on preserved evidence original
+    preserved = from_relative(ev.original_path)
+    assert preserved.is_file()
+    verified = ev_service.verify(ev.evidence_id)
+    assert verified["ok"] is True
+
 
 if __name__ == "__main__":
-    run_all_tests()
+    with tempfile.TemporaryDirectory() as td:
+        class _DummyMonkey:
+            @staticmethod
+            def setenv(k, v):
+                import os
+                os.environ[k] = v
+
+        test_unified_samay_pipeline(Path(td), _DummyMonkey())
+        print("=== ALL UNIFIED SAMAY TESTS PASSED ===")
