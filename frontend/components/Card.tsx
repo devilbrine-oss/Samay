@@ -23,7 +23,7 @@ export function Card({ title, children, className, right, accent }: {
   return (
     <section
       className={clsx(
-        "relative border border-border panel-surface p-4",
+        "relative rounded border border-border panel-surface p-4",
         accent && "border-l-[3px]",
         className,
       )}
