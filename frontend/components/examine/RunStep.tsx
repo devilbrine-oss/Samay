@@ -43,7 +43,7 @@ export function RunStep({
         type="button"
         onClick={onRun}
         disabled={!canRun}
-        className="w-full rounded bg-accent px-4 py-2.5 text-sm font-semibold text-bg hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-[44px] w-full rounded bg-accent px-4 py-2.5 text-sm font-semibold text-bg hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40"
       >
         {running ? t("examine.run.running") : t("examine.run.start")}
       </button>

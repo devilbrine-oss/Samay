@@ -125,7 +125,7 @@ export function HybridDetectionPanel(): JSX.Element {
             type="button"
             disabled={!file || loading}
             onClick={() => void handleAnalyze()}
-            className="min-h-[40px] rounded border border-accent bg-accent px-4 text-sm font-semibold text-bg transition-colors hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-[44px] w-full rounded border border-accent bg-accent px-4 text-sm font-semibold text-bg transition-colors hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
           >
             {loading ? t("hybrid.running") : t("hybrid.run")}
           </button>
