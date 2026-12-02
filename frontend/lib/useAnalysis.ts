@@ -57,8 +57,17 @@ export function useAnalysis(): UseAnalysis {
   const [tick, setTick] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Every mounted hook (shell and page) follows the same case, so choosing a
+  // case on the overview also updates the top bar and the case strip.
   useEffect(() => {
-    setAnalysisIdState(urlId() ?? readRecentIds()[0] ?? null);
+    const sync = (): void => setAnalysisIdState(urlId() ?? readRecentIds()[0] ?? null);
+    sync();
+    window.addEventListener("samay-analysis", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("samay-analysis", sync);
+      window.removeEventListener("popstate", sync);
+    };
   }, []);
 
   const setAnalysisId = useCallback((id: string): void => {
@@ -67,6 +76,7 @@ export function useAnalysis(): UseAnalysis {
       const u = new URL(window.location.href);
       u.searchParams.set("a", id);
       window.history.replaceState(null, "", u.toString());
+      window.dispatchEvent(new Event("samay-analysis"));
     }
     setAnalysisIdState(id);
   }, []);

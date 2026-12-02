@@ -1,18 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { getFinal, listEvidence, tryGet } from "@/lib/api";
-import { readRecentIds } from "@/lib/useAnalysis";
+import { useRecentCases } from "@/lib/useRecentCases";
 import { formatKathmandu } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import type { FinalResult } from "@/lib/schemas";
 import { StatusBadge } from "@/components/StatusBadge";
-
-interface CaseRow {
-  id: string;
-  final: FinalResult | null;
-  filename: string | null;
-}
 
 // Replaces the raw "AN-…" text box: a named case with its verdict and Nepal
 // time, plus a paste field for people who already hold an analysis ID.
@@ -29,40 +22,15 @@ export function CaseMenu({
 }): JSX.Element {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  const [rows, setRows] = useState<CaseRow[]>([]);
-  const [loading, setLoading] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [pasteId, setPasteId] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
+  const { rows, loading } = useRecentCases(open);
 
   const label = current?.evidence_id ?? analysisId ?? t("case.current");
 
-  const load = useCallback(async (): Promise<void> => {
-    const ids = readRecentIds();
-    if (ids.length === 0) {
-      setRows([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const [evidence, finals] = await Promise.all([
-        tryGet(() => listEvidence(50)),
-        Promise.all(ids.map((id) => tryGet(() => getFinal(id)))),
-      ]);
-      const names = new Map<string, string>();
-      for (const item of evidence ?? []) names.set(item.evidence_id, item.original_filename);
-      setRows(ids.map((id, i) => {
-        const final = finals[i];
-        return { id, final, filename: final ? names.get(final.evidence_id) ?? null : null };
-      }));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (!open) return;
-    void load();
     const onDown = (e: MouseEvent): void => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
@@ -75,16 +43,16 @@ export function CaseMenu({
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, load, analysisId]);
+  }, [open]);
 
-  const select = (id: string): void => {
+  const select = useCallback((id: string): void => {
     const trimmed = id.trim();
     if (!trimmed) return;
     onSelect(trimmed);
     setOpen(false);
     setPasting(false);
     setPasteId("");
-  };
+  }, [onSelect]);
 
   return (
     <div ref={wrapRef} className="relative">
