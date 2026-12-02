@@ -73,8 +73,71 @@ export function EventTable({
         {edits.events.length === 0 ? (
           <EmptyState title={NO_EVENTS_NOTE} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="event-table">
+          <>
+            {/* Phone stacked cards */}
+            <ul className="space-y-2 sm:hidden">
+              {edits.events.map((ev) => {
+                const active = ev.event_id === selectedId;
+                const current = review[ev.event_id] ?? "candidate";
+                return (
+                  <li
+                    key={`card-${ev.event_id}`}
+                    onClick={() => onSelect?.(ev.event_id)}
+                    className={`space-y-2 rounded-lg border border-border p-3 text-sm transition-colors ${
+                      active ? "bg-accent-soft" : "bg-panel hover:bg-panel-2"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-accent">{ev.event_id}</span>
+                      <span className="font-mono text-xs text-text">Score {fmtNullable(ev.score, 2)}</span>
+                    </div>
+                    <div className="font-mono text-xs text-muted">
+                      {ev.time_start_s.toFixed(1)}–{ev.time_end_s.toFixed(1)} s ({fmtDuration(ev.time_start_s)} – {fmtDuration(ev.time_end_s)}) · {CLASS_LABEL[ev.class_hint] ?? ev.class_hint}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {ev.detectors.map((d) => (
+                        <span
+                          key={d}
+                          className="rounded-full border px-2 py-0.5 text-xs"
+                          style={{
+                            color: DETECTOR_COLOURS[d] ?? VIZ.muted,
+                            borderColor: DETECTOR_COLOURS[d] ?? VIZ.grid,
+                          }}
+                        >
+                          {d}
+                        </span>
+                      ))}
+                    </div>
+                    <div
+                      role="group"
+                      aria-label={`Review status for ${ev.event_id}`}
+                      className="inline-flex w-full overflow-hidden rounded border border-input"
+                    >
+                      {OPTIONS.map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          aria-pressed={current === o.value}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReview((r) => ({ ...r, [ev.event_id]: o.value }));
+                          }}
+                          className={`min-h-[40px] flex-1 px-2 text-xs font-medium transition-colors focus-ring ${
+                            current === o.value ? "bg-accent text-bg" : "text-muted hover:text-text"
+                          }`}
+                        >
+                          {t(o.key)}
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Tablet / desktop table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm" data-testid="event-table">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-[0.12em] text-muted">
                   <th className="py-2 pr-3">ID</th>
@@ -212,9 +275,10 @@ export function EventTable({
                     </>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {edits.events.length > 0 && (

@@ -28,7 +28,40 @@ export function CandidateTable({
           <p className="mb-2 text-xs text-muted">
             Select a candidate to re-align the overlay at that lag.
           </p>
-          <div className="overflow-x-auto">
+          {/* Phone stacked cards */}
+          <ul className="space-y-2 sm:hidden">
+            {match.candidates.map((c) => {
+              const active = selectedLagS === c.lag_s;
+              return (
+                <li key={`card-${c.rank}-${c.lag_s}`}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(c.lag_s)}
+                    aria-current={active ? "true" : undefined}
+                    className={`w-full rounded-lg border border-border p-3 text-left transition-colors focus-ring ${
+                      active ? "bg-accent-soft text-text" : "bg-panel hover:bg-panel-2"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-text">
+                        Rank #{c.rank} · ρ {fmtNullable(c.correlation, 4)}
+                      </span>
+                      <span className="font-mono text-xs text-muted">{c.lag_s.toFixed(1)} s</span>
+                    </div>
+                    <div className="mt-1 font-mono text-xs text-muted">{formatUtc(c.start_utc)}</div>
+                    <div className="mt-1 flex flex-wrap gap-3 font-mono text-xs text-muted">
+                      <span>Overlap {c.overlap_count}</span>
+                      <span>Valid {(c.valid_fraction * 100).toFixed(1)}%</span>
+                      <span>p {c.rank === 1 ? fmtNullable(c.p_value, 6) : "—"}</span>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Tablet / desktop table */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm" data-testid="candidate-table">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-[0.12em] text-muted">
