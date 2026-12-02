@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DataKind, EditResult } from "@/lib/schemas";
 import { Card } from "@/components/Card";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { EmptyState } from "@/components/EmptyState";
+import { useT } from "@/lib/i18n";
 import { fmtDuration, fmtNullable } from "@/lib/format";
 import { DETECTOR_COLOURS, VIZ } from "@/lib/viz";
 
@@ -28,20 +29,42 @@ function toLocal(status: string): LocalStatus {
   return "candidate";
 }
 
-export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind }): JSX.Element {
+const OPTIONS: Array<{ value: LocalStatus; key: "edits.review.needs" | "edits.review.agrees" | "edits.review.dismisses" }> = [
+  { value: "candidate", key: "edits.review.needs" },
+  { value: "confirmed", key: "edits.review.agrees" },
+  { value: "rejected", key: "edits.review.dismisses" },
+];
+
+export function EventTable({
+  edits, kind, selectedId = null, onSelect,
+}: {
+  edits: EditResult;
+  kind: DataKind;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}): JSX.Element {
+  const { t } = useT();
   const [review, setReview] = useState<Record<string, LocalStatus>>(() =>
     Object.fromEntries(edits.events.map((e) => [e.event_id, toLocal(e.review_status)])),
   );
   const [expanded, setExpanded] = useState<string | null>(null);
+  const rows = useRef<Record<string, HTMLTableRowElement | null>>({});
+
+  // The timeline and CUSUM plots drive the selection; keep the matching row in
+  // view so the reader never has to hunt for it.
+  useEffect(() => {
+    if (!selectedId) return;
+    const el = rows.current[selectedId];
+    if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
+  }, [selectedId]);
 
   return (
     <div className="space-y-3">
       {!edits.detector_validated && (
         <div
           data-testid="provisional-chip"
-          className="inline-flex items-center gap-2 rounded-full border border-warn warn-striped px-3 py-1.5 text-xs font-semibold text-warn"
+          className="inline-flex items-center rounded-full border border-warn bg-warn-soft warn-striped px-3 py-1.5 text-xs font-semibold text-warn"
         >
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />
           {PROVISIONAL_NOTE}
         </div>
       )}
@@ -70,9 +93,18 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                 {edits.events.map((ev) => {
                   const open = expanded === ev.event_id;
                   const featureEntries = Object.entries(ev.features);
+                  const active = ev.event_id === selectedId;
+                  const current = review[ev.event_id] ?? "candidate";
                   return (
                     <>
-                      <tr key={ev.event_id} data-testid="event-row" className="align-top hover:bg-panel-2">
+                      <tr
+                        key={ev.event_id}
+                        ref={(el) => { rows.current[ev.event_id] = el; }}
+                        data-testid="event-row"
+                        data-selected={active ? "true" : "false"}
+                        onClick={() => onSelect?.(ev.event_id)}
+                        className={`align-top transition-colors ${active ? "bg-accent-soft" : "hover:bg-panel-2"}`}
+                      >
                         <td className="py-2 pr-3 font-mono text-xs text-accent">{ev.event_id}</td>
                         <td className="py-2 pr-3 font-mono text-xs tabular-nums">
                           {ev.time_start_s.toFixed(1)}–{ev.time_end_s.toFixed(1)}
@@ -101,25 +133,54 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                         <td className="py-2 pr-3">
                           <button
                             type="button"
-                            onClick={() => setExpanded(open ? null : ev.event_id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpanded(open ? null : ev.event_id);
+                            }}
                             aria-expanded={open}
-                            className="rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-text focus-ring"
+                            className="min-h-[32px] rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-text focus-ring"
                           >
                             {open ? "Hide" : `Show (${featureEntries.length})`}
                           </button>
                         </td>
                         <td className="py-2">
-                          <label className="sr-only" htmlFor={`review-${ev.event_id}`}>
-                            Review status for {ev.event_id}
-                          </label>
+                          <div
+                            role="group"
+                            aria-label={`Review status for ${ev.event_id}`}
+                            className="inline-flex overflow-hidden rounded border border-input"
+                          >
+                            {OPTIONS.map((o) => (
+                              <button
+                                key={o.value}
+                                type="button"
+                                data-testid={`review-${o.value}`}
+                                aria-pressed={current === o.value}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setReview((r) => ({ ...r, [ev.event_id]: o.value }));
+                                }}
+                                className={`min-h-[40px] px-2.5 text-xs transition-colors focus-ring ${
+                                  current === o.value
+                                    ? o.value === "confirmed"
+                                      ? "bg-ok-soft font-semibold text-ok"
+                                      : o.value === "rejected"
+                                        ? "bg-bad-soft font-semibold text-bad"
+                                        : "bg-panel-2 font-semibold text-text"
+                                    : "text-muted hover:text-text"
+                                }`}
+                              >
+                                {t(o.key)}
+                              </button>
+                            ))}
+                          </div>
+                          {/* Mirror of the visible control for form-based automation. */}
                           <select
-                            id={`review-${ev.event_id}`}
                             data-testid="review-select"
-                            value={review[ev.event_id] ?? "candidate"}
+                            hidden
+                            value={current}
                             onChange={(e) =>
                               setReview((r) => ({ ...r, [ev.event_id]: e.target.value as LocalStatus }))
                             }
-                            className="min-h-[40px] rounded border border-input bg-panel px-2 text-sm text-text focus-ring"
                           >
                             <option value="candidate">candidate</option>
                             <option value="confirmed">confirmed</option>
@@ -154,6 +215,10 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
               </tbody>
             </table>
           </div>
+        )}
+
+        {edits.events.length > 0 && (
+          <p className="mt-2 text-xs text-muted">{t("edits.review.note")}</p>
         )}
 
         <p className="mt-3 rounded border border-warn bg-warn-soft px-3 py-2 text-xs font-semibold text-warn">

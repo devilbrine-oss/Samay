@@ -85,7 +85,7 @@ export default function EditsPage(): JSX.Element {
         kind={kind}
       />
       <CusumPlot edits={edits} selectedEvent={selectedEvent} kind={kind} />
-      <EventTable edits={edits} kind={kind} />
+      <EventTable edits={edits} kind={kind} selectedId={selectedId} onSelect={setSelectedId} />
       <LimitationsPanel items={limitations} />
     </div>
   );
