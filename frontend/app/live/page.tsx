@@ -10,7 +10,7 @@ import { PlotlyChart } from "@/components/PlotlyChart";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { PlaceholderBanner } from "@/components/PlaceholderBanner";
 import { DeviceCard } from "@/components/live/DeviceCard";
-import { SkeletonCard } from "@/components/Skeleton";
+import { ChartSkeleton } from "@/components/Skeleton";
 
 function lastValue(values: readonly (number | null)[]): number | null {
   for (let i = values.length - 1; i >= 0; i -= 1) {
@@ -150,7 +150,7 @@ export default function LivePage(): JSX.Element {
         </div>
       </Card>
 
-      {!ref ? <SkeletonCard /> : (
+      {!ref ? <ChartSkeleton /> : (
         <>
           <Card title={deviation ? t("live.mode.dev") : t("live.mode.freq")}>
             <PlotlyChart testId="live-trace"

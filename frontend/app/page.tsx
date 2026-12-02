@@ -13,7 +13,7 @@ import { Card } from "@/components/Card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { PlotlyChart } from "@/components/PlotlyChart";
-import { SkeletonCard } from "@/components/Skeleton";
+import { ChartSkeleton } from "@/components/Skeleton";
 
 function CheckIcon({ tone = "text-ok" }: { tone?: string }): JSX.Element {
   return (
@@ -253,7 +253,7 @@ export default function OverviewPage(): JSX.Element {
         title={t("home.reference.title")}
         right={ref ? <DataKindBadge kind={ref.data_kind} /> : undefined}
       >
-        {!ref ? <SkeletonCard /> : (
+        {!ref ? <ChartSkeleton /> : (
           <PlotlyChart
             testId="overview-reference"
             height={200}
