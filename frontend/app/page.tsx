@@ -14,6 +14,7 @@ import { PlotlyChart } from "@/components/PlotlyChart";
 import { LimitationsPanel } from "@/components/LimitationsPanel";
 import { PlaceholderBanner } from "@/components/PlaceholderBanner";
 import { SkeletonCard } from "@/components/Skeleton";
+import { HybridDetectionPanel } from "@/components/HybridDetectionPanel";
 
 export default function OverviewPage(): JSX.Element {
   const { t } = useT();
@@ -66,6 +67,8 @@ export default function OverviewPage(): JSX.Element {
           />
         )}
       </Card>
+
+      <HybridDetectionPanel />
 
       <Card title={t("common.recent")}>
         {recent.length === 0 ? <div className="text-sm text-muted">{t("common.none")}</div> : (
