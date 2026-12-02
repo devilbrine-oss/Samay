@@ -11,3 +11,7 @@ export function SkeletonCard(): JSX.Element {
     </div>
   );
 }
+
+export function ChartSkeleton(): JSX.Element {
+  return <Skeleton className="h-[240px] w-full sm:h-[320px]" />;
+}

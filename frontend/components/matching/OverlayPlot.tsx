@@ -8,7 +8,7 @@ import { DataKindBadge } from "@/components/DataKindBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { PlotlyChart } from "@/components/PlotlyChart";
-import { Skeleton } from "@/components/Skeleton";
+import { ChartSkeleton } from "@/components/Skeleton";
 import { fmtNullable } from "@/lib/format";
 import { meanStd, VIZ } from "@/lib/viz";
 import { useT } from "@/lib/i18n";
@@ -98,7 +98,7 @@ export function OverlayPlot({
   if (loading || !reference) {
     return (
       <Card title={t("matching.section.overlay")} right={<DataKindBadge kind={kind} />}>
-        <Skeleton className="h-72 w-full" />
+        <ChartSkeleton />
       </Card>
     );
   }
@@ -131,7 +131,7 @@ export function OverlayPlot({
       connectgaps: false,
       // Reference is dotted as well as teal, so the two traces stay apart in print.
       line: { color: VIZ.blue, width: 1.8, dash: "dot" },
-      hovertemplate: "ref t=%{x:.2f} s<br>%{y:.3f}<extra></extra>",
+      hovertemplate: `ref t=%{x:.2f} s<br>%{y:.3f} ${standardise ? "σ" : "mHz"}<extra></extra>`,
     },
     {
       type: "scatter",
@@ -141,7 +141,7 @@ export function OverlayPlot({
       y: fused.freq_hz.map((f) => toY(f, audStats)),
       connectgaps: false,
       line: { color: VIZ.cyan, width: 2.4 },
-      hovertemplate: "audio t=%{x:.2f} s<br>%{y:.3f}<extra></extra>",
+      hovertemplate: `audio t=%{x:.2f} s<br>%{y:.3f} ${standardise ? "σ" : "mHz"}<extra></extra>`,
     },
   ];
 
