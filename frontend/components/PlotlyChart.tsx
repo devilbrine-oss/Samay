@@ -86,6 +86,7 @@ export function PlotlyChart({
         config={{
           displaylogo: false,
           responsive: true,
+          scrollZoom: true,
           // Modebar stays in ink: muted by default, ink blue when active.
           modebar: { bgcolor: "rgba(0,0,0,0)", color: VIZ.muted, activecolor: VIZ.cyan },
         }}
