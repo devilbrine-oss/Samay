@@ -34,6 +34,8 @@ export default function LivePage(): JSX.Element {
   const { t } = useT();
   const [ref, setRef] = useState<ReferenceResult | null>(null);
   const [latest, setLatest] = useState<ReferenceLatest | null>(null);
+  const [liveHistory, setLiveHistory] = useState<Array<{ t_s: number; freq_hz: number }>>([]);
+  const liveStartRef = useRef<number | null>(null);
   const [deviation, setDeviation] = useState(false);
   const [paused, setPaused] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,13 +52,29 @@ export default function LivePage(): JSX.Element {
     return () => ctrl.abort();
   }, [load]);
 
-  // Poll every 5 s ONLY when the data kind is live and not paused.
+  // Append live scalar readings into a rolling buffer so the chart plots while streaming.
   useEffect(() => {
-    if (paused || ref?.data_kind !== "live") return;
+    if (paused || latest?.frequency_hz === null || latest?.frequency_hz === undefined) return;
+    const now = Date.now();
+    if (liveStartRef.current === null) liveStartRef.current = now;
+    const t_s = (now - liveStartRef.current) / 1000;
+    const freq_hz = latest.frequency_hz;
+    setLiveHistory((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && Math.abs(t_s - last.t_s) < 0.4) return prev;
+      const next = [...prev, { t_s, freq_hz }];
+      return next.length > 180 ? next.slice(next.length - 180) : next;
+    });
+  }, [latest, paused]);
+
+  // Poll processed trace every 5 s while live/measured and not paused.
+  useEffect(() => {
+    if (paused) return;
+    if (ref?.data_kind !== "live" && latest?.frequency_hz === null) return;
     const ctrl = new AbortController();
     timer.current = setTimeout(() => load(ctrl.signal), 5000);
     return () => { ctrl.abort(); if (timer.current) clearTimeout(timer.current); };
-  }, [paused, ref, load]);
+  }, [paused, ref, latest, load]);
 
   const exportJson = (): void => {
     if (!ref) return;
@@ -150,7 +168,31 @@ export default function LivePage(): JSX.Element {
         </div>
       </Card>
 
-      {!ref ? <ChartSkeleton /> : (
+      {!ref && liveHistory.length === 0 ? <ChartSkeleton /> : !ref ? (
+        <Card title={deviation ? t("live.mode.dev") : t("live.mode.freq")}>
+          <PlotlyChart testId="live-trace"
+            data={[{
+              type: "scatter",
+              mode: "lines+markers",
+              name: "live",
+              x: liveHistory.map((p) => p.t_s),
+              y: liveHistory.map((p) => (deviation ? (p.freq_hz - 50) * 1000 : p.freq_hz)),
+              line: { color: VIZ.cyan, width: 1.8 },
+              marker: { size: 4, color: VIZ.cyan },
+              hovertemplate: deviation
+                ? "t=%{x:.1f} s<br>deviation=%{y:.1f} mHz<extra></extra>"
+                : "t=%{x:.1f} s<br>f=%{y:.4f} Hz<extra></extra>",
+            }]}
+            layout={{
+              yaxis: deviation ? { title: "mHz" } : { title: "Hz" },
+              xaxis: { title: "Elapsed (s)" },
+            }}
+          />
+          <p className="mt-1 text-xs text-muted">
+            Streaming live readings every 2 s. Click Stop on the device above to process and save the full session trace.
+          </p>
+        </Card>
+      ) : (
         <>
           <Card title={deviation ? t("live.mode.dev") : t("live.mode.freq")}>
             <PlotlyChart testId="live-trace"
