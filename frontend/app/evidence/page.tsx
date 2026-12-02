@@ -66,7 +66,7 @@ export default function EvidencePage(): JSX.Element {
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-sm">
-            <thead className="bg-panel/60 text-left text-[11px] uppercase tracking-wide text-muted">
+            <thead className="bg-panel/60 text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-3 py-2">{t("evidence.id")}</th>
                 <th className="px-3 py-2">{t("evidence.name")}</th>
@@ -86,7 +86,7 @@ export default function EvidencePage(): JSX.Element {
                       <span className="truncate">{row.original_filename}</span>
                       <DataKindBadge kind={row.data_kind} />
                     </div>
-                    <div className="font-mono text-[10px] text-muted">sha256 {row.sha256.slice(0, 16)}…</div>
+                    <div className="font-mono text-xs text-muted">sha256 {row.sha256.slice(0, 16)}…</div>
                   </td>
                   <td className="px-3 py-2">{formatBytes(row.size_bytes)}</td>
                   <td className="px-3 py-2">{row.duration_s ? `${row.duration_s.toFixed(1)} s` : "—"}</td>

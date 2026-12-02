@@ -32,17 +32,17 @@ function IntervalBlock({
   const to = interval?.[1] ?? null;
   return (
     <div data-testid={testId} className="rounded-lg border border-border bg-panel-2/50 p-3">
-      <div className="text-[11px] uppercase tracking-[0.14em] text-muted">{label}</div>
+      <div className="text-xs uppercase tracking-[0.14em] text-muted">{label}</div>
       <div className="mt-1 font-mono text-sm tabular-nums text-text">
         {from ? formatUtc(from) : "—"} <span className="text-muted">→</span> {to ? formatUtc(to) : "—"}
       </div>
-      <div className="font-mono text-[11px] tabular-nums text-muted">
+      <div className="font-mono text-xs tabular-nums text-muted">
         {from ? formatKathmandu(from) : "—"} <span>→</span> {to ? formatKathmandu(to) : "—"}
       </div>
       <div data-testid="uncertainty-line" className="mt-1.5 text-xs font-semibold text-warn">
         ± {fmtNullable(uncertaintyMs, 0)} ms, {status === "calibrated" ? "calibrated" : "uncalibrated"}
       </div>
-      {note && <div className="mt-1 text-[11px] leading-snug text-muted">{note}</div>}
+      {note && <div className="mt-1 text-xs leading-snug text-muted">{note}</div>}
     </div>
   );
 }
@@ -50,9 +50,9 @@ function IntervalBlock({
 function Metric({ label, value, sub }: { label: string; value: string; sub?: string }): JSX.Element {
   return (
     <div className="rounded-lg border border-border bg-panel-2/40 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-[0.14em] text-muted">{label}</div>
+      <div className="text-xs uppercase tracking-[0.14em] text-muted">{label}</div>
       <div className="mt-0.5 text-right font-mono text-xl tabular-nums text-text">{value}</div>
-      {sub && <div className="text-right text-[10px] text-muted">{sub}</div>}
+      {sub && <div className="text-right text-xs text-muted">{sub}</div>}
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function VerdictCard({
           )}
           {assessment && final && assessment !== final.status && (
             <div className="mt-3" data-testid="timestamp-assessment">
-              <div className="text-[10px] uppercase tracking-[0.14em] text-muted">Timestamp assessment</div>
+              <div className="text-xs uppercase tracking-[0.14em] text-muted">Timestamp assessment</div>
               <div className="mt-1"><StatusBadge status={assessment} /></div>
             </div>
           )}
@@ -150,7 +150,7 @@ export function VerdictCard({
               key={code}
               data-testid="reason-chip"
               title={code}
-              className="cursor-help rounded-full border border-border bg-panel-2 px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent hover:text-text"
+              className="cursor-help rounded-full border border-border bg-panel-2 px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-text"
             >
               {reasonLabels[code][lang]}
             </span>

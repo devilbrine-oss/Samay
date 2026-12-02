@@ -25,13 +25,13 @@ export function CandidateTable({
         </EmptyState>
       ) : (
         <>
-          <p className="mb-2 text-[11px] text-muted">
+          <p className="mb-2 text-xs text-muted">
             Select a candidate to re-align the overlay at that lag.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="candidate-table">
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-[0.12em] text-muted">
+                <tr className="text-left text-xs uppercase tracking-[0.12em] text-muted">
                   <th className="py-2 pr-3">Rank</th>
                   <th className="py-2 pr-3">Start (UTC)</th>
                   <th className="py-2 pr-3 text-right">Lag (s)</th>
@@ -69,7 +69,7 @@ export function CandidateTable({
                           {c.rank}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 font-mono text-[11px] tabular-nums text-muted">{formatUtc(c.start_utc)}</td>
+                      <td className="py-2 pr-3 font-mono text-xs tabular-nums text-muted">{formatUtc(c.start_utc)}</td>
                       <td className="py-2 pr-3 text-right font-mono tabular-nums">{c.lag_s.toFixed(1)}</td>
                       <td className="py-2 pr-3 text-right font-mono tabular-nums text-accent">{fmtNullable(c.correlation, 4)}</td>
                       <td className="py-2 pr-3 text-right font-mono tabular-nums">{c.overlap_count}</td>

@@ -46,7 +46,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       <header className="space-y-1">
         <h2 className="text-lg font-semibold">{report.headline}</h2>
-        <p className="font-mono text-[11px] text-muted">
+        <p className="font-mono text-xs text-muted">
           {report.analysis_id} · template {report.template_version} · {report.generated_by} ·{" "}
           {report.language.toUpperCase()}
         </p>
@@ -71,7 +71,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       {report.quality_lines.length > 0 ? (
         <section className="space-y-1">
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
             {t("reports.provenance")} · quality
           </h3>
           <ul className="space-y-0.5 font-mono text-xs">{report.quality_lines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -79,7 +79,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
       ) : null}
 
       <section className="space-y-1">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
           {t("reports.limitations")}
         </h3>
         <ul className="list-disc space-y-0.5 pl-5 text-sm">
@@ -89,7 +89,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       <section className="grid gap-3 sm:grid-cols-2">
         <div>
-          <h3 className="pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
             {t("reports.provenance")}
           </h3>
           <dl className="space-y-0.5 text-xs">
@@ -99,7 +99,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
           </dl>
         </div>
         <div>
-          <h3 className="pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
             {t("reports.hashes")}
           </h3>
           <dl className="space-y-0.5 text-xs">
@@ -123,7 +123,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       {manifest ? (
         <section>
-          <h3 className="pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
             {t("reports.manifest")}
           </h3>
           <table className="w-full text-xs">
@@ -138,7 +138,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
               ))}
             </tbody>
           </table>
-          <p className="pt-1 font-mono text-[10px] text-muted">manifest_sha256 {manifest.manifest_sha256}</p>
+          <p className="pt-1 font-mono text-xs text-muted">manifest_sha256 {manifest.manifest_sha256}</p>
         </section>
       ) : null}
     </article>

@@ -8,7 +8,7 @@ export function LanguageToggleReport(): JSX.Element {
   const { t } = useReportT();
   return (
     <div className="no-print flex items-center gap-2" data-testid="report-lang-toggle">
-      <span className="text-[10px] uppercase tracking-[0.14em] text-muted">{t("report.language")}</span>
+      <span className="text-xs uppercase tracking-[0.14em] text-muted">{t("report.language")}</span>
       <div
         role="group"
         aria-label={t("report.language")}

@@ -46,7 +46,7 @@ export function WindowQualityStrip({ trace }: { trace: TraceModel }): JSX.Elemen
           showlegend: false,
         }}
       />
-      <div className="mt-1 flex justify-between text-[10px] text-muted">
+      <div className="mt-1 flex justify-between text-xs text-muted">
         <span className="text-bad">0 · weak</span>
         <span className="text-warn">0.3</span>
         <span className="text-ok">1 · strong</span>

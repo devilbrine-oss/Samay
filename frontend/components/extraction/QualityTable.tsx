@@ -34,7 +34,7 @@ export function QualityTable({
         <div className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="quality-table">
             <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-muted">
+              <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 <th className="py-2 pr-3">k</th>
                 <th className="py-2 pr-3">Nominal centre</th>
                 <th className="py-2 pr-3 text-right" title="p10 SNR shown on hover">Median SNR</th>
@@ -73,38 +73,38 @@ export function QualityTable({
 
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Class</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Class</div>
             <span className={`mt-1 inline-flex rounded px-2 py-1 text-sm font-semibold ${CLASS_STYLE[quality.quality_class]}`}>
               {quality.quality_class}
             </span>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">ENF detected</div>
+            <div className="text-xs uppercase tracking-wide text-muted">ENF detected</div>
             <div className={quality.enf_detected ? "text-ok" : "text-bad"}>{quality.enf_detected ? "Yes" : "No"}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Clipping ratio</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Clipping ratio</div>
             <div className="font-mono tabular-nums">{fmtNullable(quality.clipping_ratio, 5)}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Noise floor</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Noise floor</div>
             <div className="font-mono tabular-nums">{fmtNullable(quality.noise_floor_db, 1)} dB</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Harmonic consistency</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Harmonic consistency</div>
             <div className="font-mono tabular-nums">
               {quality.harmonic_consistency_hz === null ? "—" : `${(quality.harmonic_consistency_hz * 1000).toFixed(2)} mHz`}
             </div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Valid windows</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Valid windows</div>
             <div className="font-mono tabular-nums">{pct(quality.valid_window_fraction)}</div>
           </div>
         </div>
 
         {quality.reasons.length > 0 && (
           <div className="mt-4">
-            <div className="text-[11px] uppercase tracking-wide text-muted">Reasons</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Reasons</div>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
               {quality.reasons.map((r, i) => <li key={i}>{r}</li>)}
             </ul>
@@ -113,7 +113,7 @@ export function QualityTable({
 
         <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Work sample rates</div>
+            <div className="text-xs uppercase tracking-wide text-muted">Work sample rates</div>
             <ul className="mt-1 space-y-0.5 font-mono text-xs tabular-nums">
               {Object.entries(extraction.work_fs_hz).map(([k, fs]) => (
                 <li key={k} className="flex justify-between gap-3">
@@ -124,7 +124,7 @@ export function QualityTable({
             </ul>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted">
+            <div className="text-xs uppercase tracking-wide text-muted">
               Fusion · {extraction.fusion_method ?? "—"}
             </div>
             <div className="mt-1 space-y-1">

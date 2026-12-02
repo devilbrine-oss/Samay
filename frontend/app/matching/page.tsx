@@ -61,7 +61,7 @@ export default function MatchingPage(): JSX.Element {
             Search maxima, alternative lags, and the uncertainty budget behind the timestamp estimate.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded-full border px-2.5 py-1 font-semibold ${
             match.searched ? "border-ok/50 bg-ok/10 text-ok" : "border-warn/50 bg-warn/10 text-warn"
           }`}>
@@ -110,19 +110,19 @@ export default function MatchingPage(): JSX.Element {
       <Card title="Search context" right={<DataKindBadge kind={kind} />}>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-[10px] uppercase tracking-[0.12em] text-muted">Reference session</dt>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">Reference session</dt>
             <dd className="truncate font-mono text-xs">{match.reference_session_id ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-[10px] uppercase tracking-[0.12em] text-muted">Best ρ</dt>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">Best ρ</dt>
             <dd className="font-mono tabular-nums">{fmtNullable(match.best_correlation, 4)}</dd>
           </div>
           <div>
-            <dt className="text-[10px] uppercase tracking-[0.12em] text-muted">Secondary ρ</dt>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">Secondary ρ</dt>
             <dd className="font-mono tabular-nums">{fmtNullable(match.secondary_correlation, 4)}</dd>
           </div>
           <div>
-            <dt className="text-[10px] uppercase tracking-[0.12em] text-muted">Runtime</dt>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">Runtime</dt>
             <dd className="font-mono tabular-nums">{fmtNullable(match.runtime_s, 2)} s</dd>
           </div>
         </dl>

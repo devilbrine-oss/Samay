@@ -54,28 +54,28 @@ export default function ExtractionPage(): JSX.Element {
       <Card title="Audio" right={<DataKindBadge kind={audio.data_kind} />}>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-muted">Duration</dt>
+            <dt className="text-xs uppercase tracking-wide text-muted">Duration</dt>
             <dd className="font-mono tabular-nums">{fmtDuration(audio.duration_s)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-muted">Sample rate</dt>
+            <dt className="text-xs uppercase tracking-wide text-muted">Sample rate</dt>
             <dd className="font-mono tabular-nums">{fmtHz(audio.sample_rate_hz, 0)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-muted">Codec</dt>
+            <dt className="text-xs uppercase tracking-wide text-muted">Codec</dt>
             <dd className="font-mono">{audio.codec}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-muted">Channels used</dt>
+            <dt className="text-xs uppercase tracking-wide text-muted">Channels used</dt>
             <dd className="font-mono">{audio.channel_used} / {audio.n_channels_original}</dd>
           </div>
         </dl>
         {audio.source_sha256 && (
-          <div className="mt-3 truncate font-mono text-[11px] text-muted" title={audio.source_sha256}>
+          <div className="mt-3 truncate font-mono text-xs text-muted" title={audio.source_sha256}>
             SHA-256 · {audio.source_sha256}
           </div>
         )}
-        <div className="mt-1 text-[11px] text-muted">
+        <div className="mt-1 text-xs text-muted">
           Container payload ≈ {fmtBytes(audio.duration_s * audio.sample_rate_hz * 2)} (PCM estimate)
         </div>
       </Card>

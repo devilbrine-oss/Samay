@@ -135,7 +135,7 @@ export function EvidenceManifest({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-[10px] uppercase tracking-[0.12em] text-muted">
+              <tr className="text-left text-xs uppercase tracking-[0.12em] text-muted">
                 <th className="py-2 pr-3">{t("report.artifact")}</th>
                 <th className="py-2 pr-3">{t("report.sha256")}</th>
                 <th className="py-2 pr-3">{t("report.configHashCol")}</th>
@@ -147,12 +147,12 @@ export function EvidenceManifest({
                 <tr key={r.name} className="hover:bg-panel-2/50">
                   <td className="py-2 pr-3 text-xs text-text">{r.name}</td>
                   <td className="py-2 pr-3">
-                    <span className="block max-w-[16rem] truncate font-mono text-[11px] text-muted" title={r.sha256 ?? ""}>
+                    <span className="block max-w-[16rem] truncate font-mono text-xs text-muted" title={r.sha256 ?? ""}>
                       {r.sha256 ?? "—"}
                     </span>
                   </td>
                   <td className="py-2 pr-3">
-                    <span className="block max-w-[16rem] truncate font-mono text-[11px] text-muted" title={r.configHash ?? ""}>
+                    <span className="block max-w-[16rem] truncate font-mono text-xs text-muted" title={r.configHash ?? ""}>
                       {r.configHash ?? "—"}
                     </span>
                   </td>
@@ -173,7 +173,7 @@ export function EvidenceManifest({
             {t("report.copyHashes")}
           </button>
           {copied && (
-            <span data-testid="copied-badge" className="rounded-full border border-ok/50 bg-ok/10 px-2 py-0.5 text-[11px] text-ok">
+            <span data-testid="copied-badge" className="rounded-full border border-ok/50 bg-ok/10 px-2 py-0.5 text-xs text-ok">
               {t("report.copied")}
             </span>
           )}

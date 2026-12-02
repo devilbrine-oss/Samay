@@ -65,10 +65,10 @@ export function EditTimeline({
               );
             })}
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-muted">
+          <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-muted">
             {ticks.map((t, i) => <span key={i}>{fmtDuration(t)}</span>)}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
             {Object.entries(DETECTOR_COLOURS).map(([name, colour]) => (
               <span key={name} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-muted">
                 <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: colour }} />

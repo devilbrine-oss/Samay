@@ -187,7 +187,7 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
           legend: { orientation: "h", y: -0.22 },
         }}
       />
-      <p className="mt-2 text-[11px] text-muted">
+      <p className="mt-2 text-xs text-muted">
         Invalid windows are breaks in the line, never interpolated. Shaded bands mark quality &lt; 0.3 or
         harmonic disagreement.
       </p>

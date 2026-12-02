@@ -72,11 +72,11 @@ export function UncertaintyBreakdown({
           </span>
         </div>
         {totalMs !== null && values.length > 0 && (
-          <div className="text-right font-mono text-[10px] text-muted">
+          <div className="text-right font-mono text-xs text-muted">
             component RSS = {fmtNullable(computed, 1)} ms
           </div>
         )}
-        <p className="mt-2 text-[11px] font-semibold text-warn">
+        <p className="mt-2 text-xs font-semibold text-warn">
           uncertainty budget estimate — {status === "calibrated" ? "calibrated" : "uncalibrated"}
         </p>
       </div>

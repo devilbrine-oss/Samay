@@ -33,7 +33,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
         <EmptyState title="Null distribution unavailable.">
           {match.p_value_unavailable_reason ?? "No null replicates were produced for this search."}
         </EmptyState>
-        <p className="mt-3 text-[11px] leading-snug text-muted">{NULL_CAPTION}</p>
+        <p className="mt-3 text-xs leading-snug text-muted">{NULL_CAPTION}</p>
       </Card>
     );
   }
@@ -86,7 +86,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
 
   return (
     <Card title="Null distribution — search maxima" accent="info" right={<DataKindBadge kind={kind} />}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span
           data-testid="observed-marker"
           className="inline-flex items-center gap-1.5 rounded-full border border-accent/60 bg-accent/10 px-2 py-0.5 font-mono text-accent"
@@ -123,7 +123,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
         )}
       </div>
 
-      <p className="mt-2 text-[11px] leading-snug text-muted">{NULL_CAPTION}</p>
+      <p className="mt-2 text-xs leading-snug text-muted">{NULL_CAPTION}</p>
     </Card>
   );
 }

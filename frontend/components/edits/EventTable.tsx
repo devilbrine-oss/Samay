@@ -53,7 +53,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="event-table">
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-[0.12em] text-muted">
+                <tr className="text-left text-xs uppercase tracking-[0.12em] text-muted">
                   <th className="py-2 pr-3">ID</th>
                   <th className="py-2 pr-3">Time (s)</th>
                   <th className="py-2 pr-3">Detectors</th>
@@ -76,7 +76,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                         <td className="py-2 pr-3 font-mono text-xs text-accent">{ev.event_id}</td>
                         <td className="py-2 pr-3 font-mono text-xs tabular-nums">
                           {ev.time_start_s.toFixed(1)}–{ev.time_end_s.toFixed(1)}
-                          <div className="text-[10px] text-muted">
+                          <div className="text-xs text-muted">
                             {fmtDuration(ev.time_start_s)} – {fmtDuration(ev.time_end_s)}
                           </div>
                         </td>
@@ -85,7 +85,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                             {ev.detectors.map((d) => (
                               <span
                                 key={d}
-                                className="rounded-full border px-1.5 py-0.5 text-[10px]"
+                                className="rounded-full border px-1.5 py-0.5 text-xs"
                                 style={{
                                   color: DETECTOR_COLOURS[d] ?? VIZ.muted,
                                   borderColor: DETECTOR_COLOURS[d] ?? VIZ.grid,
@@ -103,7 +103,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                             type="button"
                             onClick={() => setExpanded(open ? null : ev.event_id)}
                             aria-expanded={open}
-                            className="rounded border border-border px-2 py-0.5 text-[11px] text-muted hover:text-text focus-ring"
+                            className="rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-text focus-ring"
                           >
                             {open ? "Hide" : `Show (${featureEntries.length})`}
                           </button>
@@ -134,7 +134,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                               {featureEntries.length === 0 ? (
                                 <span className="text-xs text-muted">No features reported.</span>
                               ) : (
-                                <dl className="grid grid-cols-2 gap-1 text-[11px] sm:grid-cols-4">
+                                <dl className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
                                   {featureEntries.map(([k, v]) => (
                                     <div key={k} className="flex justify-between gap-2 rounded bg-panel px-2 py-1">
                                       <dt className="truncate text-muted" title={k}>{k}</dt>
@@ -143,7 +143,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                                   ))}
                                 </dl>
                               )}
-                              <p className="mt-2 text-[11px] text-muted">{ev.note}</p>
+                              <p className="mt-2 text-xs text-muted">{ev.note}</p>
                             </div>
                           </td>
                         </tr>
@@ -167,16 +167,16 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
             {fmtNullable(edits.time_scale_estimate, 5)}
           </span>
           <span className="font-mono text-sm text-muted">± {fmtNullable(edits.time_scale_sigma, 5)}</span>
-          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
+          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">
             false-alarm rate / min: {fmtNullable(edits.false_alarm_rate_per_min, 3)}
           </span>
-          <span className={`rounded-full border px-2 py-0.5 text-[11px] ${
+          <span className={`rounded-full border px-2 py-0.5 text-xs ${
             edits.detector_validated ? "border-ok/50 text-ok" : "border-warn/50 text-warn"
           }`}>
             detector {edits.detector_validated ? "validated" : "not validated"}
           </span>
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-muted">{TIME_SCALE_NOTE}</p>
+        <p className="mt-2 text-xs leading-snug text-muted">{TIME_SCALE_NOTE}</p>
       </Card>
     </div>
   );

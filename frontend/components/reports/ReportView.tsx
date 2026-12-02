@@ -109,7 +109,7 @@ function ReportInterval({
   return (
     <div className="rounded border border-border p-2" data-testid="report-interval">
       <div className="text-[9px] uppercase tracking-[0.12em] text-muted">{label}</div>
-      <div className="font-mono text-[10px] tabular-nums">
+      <div className="font-mono text-xs tabular-nums">
         {from ? formatUtc(from) : "—"} → {to ? formatUtc(to) : "—"}
       </div>
       <div className="font-mono text-[9px] tabular-nums text-muted">
@@ -126,7 +126,7 @@ function Cell({ label, value }: { label: string; value: string }): JSX.Element {
   return (
     <div className="rounded border border-border px-2 py-1">
       <div className="text-[9px] uppercase tracking-[0.12em] text-muted">{label}</div>
-      <div className="font-mono text-[11px] tabular-nums">{value}</div>
+      <div className="font-mono text-xs tabular-nums">{value}</div>
     </div>
   );
 }
@@ -252,16 +252,16 @@ export function ReportView({
           <div className="report-section flex flex-wrap items-start justify-between gap-2 border-b border-border pb-2">
             <div>
               <h1 data-testid="report-title" className="text-lg font-bold tracking-tight">{t("report.title")}</h1>
-              <p className="text-[10px] text-muted">{t("report.subtitle")}</p>
+              <p className="text-xs text-muted">{t("report.subtitle")}</p>
             </div>
-            <div className="text-right text-[10px]">
+            <div className="text-right text-xs">
               <div><span className="text-muted">{t("report.analysisId")}: </span><span className="font-mono">{final.analysis_id}</span></div>
               <div><span className="text-muted">{t("report.created")}: </span><span className="font-mono">{formatUtc(final.created_utc)}</span></div>
             </div>
           </div>
 
           <section className="report-section">
-            <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.verdict")}</h2>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.verdict")}</h2>
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={final.status} lang={lang} />
               {final.timestamp_assessment && final.timestamp_assessment !== final.status && (
@@ -274,7 +274,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.keyNumbers")}</h2>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.keyNumbers")}</h2>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
               <Cell label={t("report.correlation")} value={fmtNullable(final.correlation, 4)} />
               <Cell label={t("report.pValue")} value={final.empirical_p_value === null ? "—" : fmtP(final.empirical_p_value, M)} />
@@ -300,8 +300,8 @@ export function ReportView({
 
           <section className="report-section report-grid-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.qualitySummary")}</h2>
-              <table className="w-full text-[10px]">
+              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.qualitySummary")}</h2>
+              <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.enfDetected")}</td><td className="text-right font-mono">{final.enf_detected === null ? "—" : final.enf_detected ? t("report.yes") : t("report.no")}</td></tr>
                   <tr><td className="text-muted">{t("report.validFraction")}</td><td className="text-right font-mono">{quality ? `${(quality.valid_window_fraction * 100).toFixed(1)}%` : "—"}</td></tr>
@@ -310,8 +310,8 @@ export function ReportView({
               </table>
             </div>
             <div>
-              <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.editSummary")}</h2>
-              <table className="w-full text-[10px]">
+              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.editSummary")}</h2>
+              <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.eventCount")}</td><td className="text-right font-mono">{events.length}</td></tr>
                   <tr><td className="text-muted">{t("report.provisional")}</td><td className="text-right font-mono">{edits && !edits.detector_validated ? t("report.yes") : t("report.no")}</td></tr>
@@ -325,7 +325,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.figures")}</h2>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.figures")}</h2>
             <div className="report-figures">
               <ReportFigure
                 testId="figure-overlay"
@@ -352,23 +352,23 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               {tab === "agent" ? t("report.agentTab") : t("report.summary")}
             </h2>
             {tab === "agent" && agent ? (
-              <p className="whitespace-pre-wrap text-[10px] leading-relaxed">{agent[lang]}</p>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed">{agent[lang]}</p>
             ) : (
-              <ol className="list-decimal space-y-0.5 pl-4 text-[10px] leading-relaxed" data-testid="report-summary">
+              <ol className="list-decimal space-y-0.5 pl-4 text-xs leading-relaxed" data-testid="report-summary">
                 {sentences.map((s, i) => <li key={i}>{s}</li>)}
               </ol>
             )}
-            <p className="mt-1 text-[10px] font-semibold text-warn">{t("report.expertReview")}</p>
+            <p className="mt-1 text-xs font-semibold text-warn">{t("report.expertReview")}</p>
           </section>
 
           <section className="report-section report-grid-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.provenance")}</h2>
-              <table className="w-full text-[10px]">
+              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.provenance")}</h2>
+              <table className="w-full text-xs">
                 <tbody>
                   <tr>
                     <td className="text-muted">{t("report.audio")}</td>
@@ -386,8 +386,8 @@ export function ReportView({
               </div>
             </div>
             <div>
-              <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t("report.healthSummary")}</h2>
-              <table className="w-full text-[10px]">
+              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.healthSummary")}</h2>
+              <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.passed")}</td><td className="text-right font-mono">{reference ? (reference.health.passed ? t("report.pass") : t("report.check")) : "—"}</td></tr>
                   <tr><td className="text-muted">{t("report.gaps")}</td><td className="text-right font-mono">{reference?.health.gaps.length ?? "—"}</td></tr>
@@ -399,7 +399,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-warn">{t("report.limitations")}</h2>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-warn">{t("report.limitations")}</h2>
             <ul className="list-disc space-y-0.5 pl-4 text-[9px] leading-snug text-muted">
               {limitations.length === 0 ? <li>—</li> : limitations.map((l, i) => <li key={i}>{l}</li>)}
             </ul>

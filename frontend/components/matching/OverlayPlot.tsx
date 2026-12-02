@@ -185,7 +185,7 @@ export function OverlayPlot({
           legend: { orientation: "h", y: -0.24 },
         }}
       />
-      <p className="mt-2 text-[11px] text-muted">
+      <p className="mt-2 text-xs text-muted">
         Select a different candidate below to re-align the audio at that lag. Breaks are invalid windows and
         are never bridged.
       </p>

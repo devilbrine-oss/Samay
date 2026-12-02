@@ -20,7 +20,7 @@ export function Stat({ label, value, sub, accent }: {
   return (
     <Card accent={accent ?? "info"}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-[0.14em] text-muted">{label}</span>
+        <span className="text-xs uppercase tracking-[0.14em] text-muted">{label}</span>
         <span aria-hidden className={clsx("h-1.5 w-1.5 rounded-full", DOT[accent ?? "info"])} />
       </div>
       <div

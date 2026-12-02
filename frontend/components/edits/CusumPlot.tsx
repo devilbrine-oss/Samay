@@ -118,7 +118,7 @@ export function CusumPlot({
 
   return (
     <Card title="Residual & CUSUM" accent="info" right={<DataKindBadge kind={kind} />}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full border border-bad/50 px-2 py-0.5 font-mono text-bad">
           threshold h = ±{h}
         </span>

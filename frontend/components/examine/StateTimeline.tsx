@@ -35,7 +35,7 @@ export function StateTimeline({ run }: { run: AnalysisRun | null }): JSX.Element
 
   return (
     <section aria-label={t("run.timeline")} className="rounded-lg border border-border bg-panel/60 p-3">
-      <h2 className="pb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+      <h2 className="pb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
         {t("run.timeline")}
       </h2>
       <ol className="space-y-1">
@@ -53,7 +53,7 @@ export function StateTimeline({ run }: { run: AnalysisRun | null }): JSX.Element
               )}
             >
               <span className="font-mono">{name.replace(/_/g, " ").toLowerCase()}</span>
-              <span aria-label={phase} className="text-[10px] uppercase tracking-wide">
+              <span aria-label={phase} className="text-xs uppercase tracking-wide">
                 {phase === "completed" ? "✓" : phase === "current" ? t("run.current")
                   : phase === "failed" ? "!" : t("run.skipped")}
               </span>

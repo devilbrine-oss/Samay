@@ -87,7 +87,7 @@ export function HybridDetectionPanel(): JSX.Element {
         result ? (
           <span
             className={clsx(
-              "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+              "rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold",
               ASSESSMENT_STYLE[result.assessment],
             )}
           >
@@ -133,19 +133,19 @@ export function HybridDetectionPanel(): JSX.Element {
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-border p-3">
-                <div className="text-[10px] uppercase tracking-wider text-muted">Fused Risk Score</div>
+                <div className="text-xs uppercase tracking-wider text-muted">Fused Risk Score</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {result.fused_score !== null ? `${(result.fused_score * 100).toFixed(1)}%` : "—"}
                 </div>
               </div>
               <div className="rounded-lg border border-border p-3">
-                <div className="text-[10px] uppercase tracking-wider text-muted">Calibrated Confidence</div>
+                <div className="text-xs uppercase tracking-wider text-muted">Calibrated Confidence</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {(result.confidence * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="rounded-lg border border-border p-3">
-                <div className="text-[10px] uppercase tracking-wider text-muted">Stream Agreement</div>
+                <div className="text-xs uppercase tracking-wider text-muted">Stream Agreement</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {(result.inter_stream_agreement * 100).toFixed(1)}%
                 </div>
@@ -168,11 +168,11 @@ export function HybridDetectionPanel(): JSX.Element {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-xs font-semibold text-ink">{meta.title}</div>
-                        <div className="text-[11px] text-muted">{meta.subtitle}</div>
+                        <div className="text-xs text-muted">{meta.subtitle}</div>
                       </div>
                       <span
                         className={clsx(
-                          "rounded px-2 py-0.5 font-mono text-[10px] uppercase",
+                          "rounded px-2 py-0.5 font-mono text-xs uppercase",
                           s.applicable
                             ? "bg-cyan-500/15 text-cyan-200"
                             : "bg-slate-500/20 text-slate-300",
@@ -190,7 +190,7 @@ export function HybridDetectionPanel(): JSX.Element {
                             style={{ width: `${Math.round(s.score * 100)}%` }}
                           />
                         </div>
-                        <div className="flex justify-between font-mono text-[11px] text-muted">
+                        <div className="flex justify-between font-mono text-xs text-muted">
                           <span>Score: {(s.score * 100).toFixed(1)}%</span>
                           <span>Conf: {(s.confidence * 100).toFixed(0)}%</span>
                           <span>Weight: {weight !== undefined ? `${(weight * 100).toFixed(0)}%` : "—"}</span>
@@ -203,7 +203,7 @@ export function HybridDetectionPanel(): JSX.Element {
                     )}
 
                     {s.explanations.length > 0 && (
-                      <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-muted">
+                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-muted">
                         {s.explanations.map((ex, i) => (
                           <li key={i}>{ex}</li>
                         ))}
@@ -214,7 +214,7 @@ export function HybridDetectionPanel(): JSX.Element {
               })}
             </div>
 
-            <p className="text-[11px] text-muted">{result.disclaimer}</p>
+            <p className="text-xs text-muted">{result.disclaimer}</p>
           </div>
         )}
       </div>

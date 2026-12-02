@@ -69,7 +69,7 @@ export default function EditsPage(): JSX.Element {
             Candidate discontinuities for human review — thresholds and false-alarm behaviour are provisional.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[11px]">
+        <div className="flex items-center gap-2 text-xs">
           <span className="rounded-full border border-border px-2.5 py-1 font-mono text-muted">
             {edits.events.length} event{edits.events.length === 1 ? "" : "s"}
           </span>

@@ -157,7 +157,7 @@ export function UploadPanel({ onUploaded, onEvidence, consent, onConsentChange }
             <div className="flex justify-between gap-2"><dt>{t("upload.duplicate")}</dt>
               <dd className="font-mono text-text">{manifest.duplicate_of}</dd></div>
           )}
-          <p className="pt-1 text-[11px] leading-snug text-muted">{t("evidence.hashNote")}</p>
+          <p className="pt-1 text-xs leading-snug text-muted">{t("evidence.hashNote")}</p>
         </dl>
       )}
       {result && (
