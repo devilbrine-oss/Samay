@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n";
 
 export default function ExtractionPage(): JSX.Element {
   const { t } = useT();
-  const { extraction, quality: qualityResult, loading, error, refetch } = useAnalysis();
+  const { analysisId, extraction, quality: qualityResult, loading, error, refetch } = useAnalysis();
 
   if (error) return <ErrorState message={error} onRetry={refetch} />;
 
@@ -28,10 +28,24 @@ export default function ExtractionPage(): JSX.Element {
     );
   }
 
+  if (!analysisId) {
+    return (
+      <EmptyState
+        title={t("empty.noCase")}
+        action={{ label: t("empty.goExamine"), href: "/examine" }}
+      >
+        {t("empty.noCase.body")}
+      </EmptyState>
+    );
+  }
+
   if (!extraction) {
     return (
-      <EmptyState title="No extraction yet">
-        Run an audio examination to populate harmonic traces and quality metrics.
+      <EmptyState
+        title={t("empty.noExtraction")}
+        action={{ label: t("empty.goExamine"), href: "/examine" }}
+      >
+        {t("empty.noExtraction.body")}
       </EmptyState>
     );
   }

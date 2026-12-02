@@ -46,7 +46,7 @@ function nptClock(iso: string): string {
 export default function EvidencePage(): JSX.Element {
   const { t } = useT();
   const [rows, setRows] = useState<EvidenceManifest[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [query, setQuery] = useState("");
 
@@ -55,7 +55,7 @@ export default function EvidencePage(): JSX.Element {
     listEvidence(50, 0, signal)
       .then((items) => { if (!signal?.aborted) setRows(items); })
       .catch((e: unknown) => {
-        if (!signal?.aborted) setError(e instanceof ApiError ? e.message : "failed to load evidence");
+        if (!signal?.aborted) setError(e instanceof ApiError ? e : "failed to load evidence");
       });
   }, []);
 
@@ -85,7 +85,7 @@ export default function EvidencePage(): JSX.Element {
     );
   }, [rows, query]);
 
-  if (error) return <ErrorState message={error} onRetry={() => load()} />;
+  if (error) return <ErrorState error={error} onRetry={() => load()} />;
   if (!rows || !filtered) return <SkeletonCard />;
 
   return (
@@ -96,7 +96,12 @@ export default function EvidencePage(): JSX.Element {
       </header>
 
       {rows.length === 0 ? (
-        <EmptyState title={t("evidence.empty")}>{t("evidence.hashNote")}</EmptyState>
+        <EmptyState
+          title={t("empty.noEvidence")}
+          action={{ label: t("empty.goExamine"), href: "/examine" }}
+        >
+          {t("empty.noEvidence.body")}
+        </EmptyState>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">

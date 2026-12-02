@@ -11,9 +11,11 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { EditTimeline } from "@/components/edits/EditTimeline";
 import { CusumPlot } from "@/components/edits/CusumPlot";
 import { EventTable } from "@/components/edits/EventTable";
+import { useT } from "@/lib/i18n";
 
 export default function EditsPage(): JSX.Element {
-  const { edits, extraction, final, loading, error, refetch } = useAnalysis();
+  const { analysisId, edits, extraction, final, quality, loading, error, refetch } = useAnalysis();
+  const { t } = useT();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const firstId = edits?.events[0]?.event_id ?? null;
@@ -46,10 +48,25 @@ export default function EditsPage(): JSX.Element {
     );
   }
 
-  if (!edits) {
+  if (!analysisId) {
     return (
-      <EmptyState title="No edit review yet">
-        Edit detection runs after a reference match. Open an analysis that reached the edit-review stage.
+      <EmptyState
+        title={t("empty.noCase")}
+        action={{ label: t("empty.goExamine"), href: "/examine" }}
+      >
+        {t("empty.noCase.body")}
+      </EmptyState>
+    );
+  }
+
+  if (!edits) {
+    const gateStopped = quality !== null && (quality.quality_class === "unusable" || quality.enf_detected === false);
+    return (
+      <EmptyState
+        title={gateStopped ? t("empty.noEditsGate") : t("empty.noEdits")}
+        action={{ label: t("empty.goExtraction"), href: "/extraction" }}
+      >
+        {gateStopped ? t("empty.noEditsGate.body") : t("empty.noEdits.body")}
       </EmptyState>
     );
   }

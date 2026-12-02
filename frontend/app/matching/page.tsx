@@ -25,7 +25,7 @@ const SEARCH_NOT_RUN =
 
 export default function MatchingPage(): JSX.Element {
   const { t } = useT();
-  const { final, match, extraction, loading, error, refetch } = useAnalysis();
+  const { analysisId, final, match, extraction, quality, loading, error, refetch } = useAnalysis();
   const [selectedLagS, setSelectedLagS] = useState<number | null>(null);
 
   const bestLag = match?.candidates[0]?.lag_s ?? null;
@@ -45,11 +45,26 @@ export default function MatchingPage(): JSX.Element {
     );
   }
 
-  if (!match) {
+  if (!analysisId) {
     return (
-      <EmptyState title="No match result yet">
-        The reference search runs after extraction and the quality gate. Open an analysis that reached the
-        reference-search stage.
+      <EmptyState
+        title={t("empty.noCase")}
+        action={{ label: t("empty.goExamine"), href: "/examine" }}
+      >
+        {t("empty.noCase.body")}
+      </EmptyState>
+    );
+  }
+
+  if (!match) {
+    // A gate failure is a result, not a missing step: say so and point at the reason.
+    const gateStopped = quality !== null && (quality.quality_class === "unusable" || quality.enf_detected === false);
+    return (
+      <EmptyState
+        title={gateStopped ? t("empty.noMatchGate") : t("empty.noMatch")}
+        action={{ label: t("empty.goExtraction"), href: "/extraction" }}
+      >
+        {gateStopped ? t("empty.noMatchGate.body") : t("empty.noMatch.body")}
       </EmptyState>
     );
   }
