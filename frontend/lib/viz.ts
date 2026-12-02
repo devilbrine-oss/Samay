@@ -1,20 +1,25 @@
 // Shared chart palette + small numeric helpers for the science pages.
-// Hues are drawn from the instrument theme; series stay separable by
-// luminance and direct labels as well as colour.
+// Mirrors the CSS token values in app/globals.css so charts read as part of
+// the printed report. Series stay separable by luminance and direct labels as
+// well as by hue.
 
 export const VIZ = {
-  cyan: "#22D3EE",
-  blue: "#60A5FA",
-  green: "#34D399",
-  amber: "#F59E0B",
-  red: "#F87171",
-  ink: "#E6EDF7",
-  violet: "#A78BFA",
-  pink: "#F472B6",
-  grid: "#23324D",
-  muted: "#8DA2C0",
-  panel: "#111B2E",
+  cyan: "#1E3A5F",
+  blue: "#3D6A93",
+  green: "#2F7D4F",
+  amber: "#9A6208",
+  red: "#B3382C",
+  ink: "#22201C",
+  violet: "#5B4A7A",
+  pink: "#8A4B62",
+  grid: "#D9D3C4",
+  muted: "#6B665B",
+  panel: "#FBF9F4",
 } as const;
+
+/** Font stack shared by every chart, matching the page type. */
+export const CHART_FONT =
+  "var(--font-plex-sans), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif";
 
 export const HARMONIC_COLOURS: Record<number, string> = {
   1: VIZ.ink,
