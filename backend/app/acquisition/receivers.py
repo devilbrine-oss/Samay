@@ -132,7 +132,7 @@ class Receiver(threading.Thread):
         self._clock_ns = clock_ns or (lambda: time.time_ns())
         self._reconnect = reconnect
         self._max_backoff = float(max_backoff_s)
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
         self._parser = FrameParser()
         self.callback_errors = 0
         self.connect_attempts = 0
@@ -144,7 +144,7 @@ class Receiver(threading.Thread):
         return self._parser
 
     def stop(self) -> None:
-        self._stop.set()
+        self._stop_event.set()
         source = getattr(self, "_source", None)
         if source is not None:
             try:
@@ -163,7 +163,7 @@ class Receiver(threading.Thread):
 
     def run(self) -> None:  # noqa: D102 - Thread API
         backoff = 0.1
-        while not self._stop.is_set():
+        while not self._stop_event.is_set():
             try:
                 self.connect_attempts += 1
                 self._source = self._source_factory()
@@ -177,7 +177,7 @@ class Receiver(threading.Thread):
                 continue
             backoff = 0.1
             try:
-                while not self._stop.is_set():
+                while not self._stop_event.is_set():
                     data = self._source.read(READ_SIZE)
                     if not data:
                         if getattr(self._source, "eof", False):
@@ -192,7 +192,7 @@ class Receiver(threading.Thread):
                     self._source.close()
                 except Exception:  # noqa: BLE001
                     logger.debug("closing source failed", exc_info=True)
-            if self._stop.is_set() or not self._reconnect:
+            if self._stop_event.is_set() or not self._reconnect:
                 return
             self.reconnects += 1
             self._sleep(backoff)
