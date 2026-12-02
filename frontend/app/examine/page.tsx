@@ -46,6 +46,12 @@ export default function ExaminePage(): JSX.Element {
   const [activeId, setActiveId] = useState("AN-PLACEHOLDER");
   const [quality, setQuality] = useState<QualityResult | null>(null);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
+  // "Try a sample scenario" on the overview links here with ?scenarios=1.
+  const [scenariosOpen, setScenariosOpen] = useState(false);
+
+  useEffect(() => {
+    setScenariosOpen(new URLSearchParams(window.location.search).get("scenarios") === "1");
+  }, []);
 
   useEffect(() => {
     if (BACKEND_MODE !== "integrated") return;
@@ -130,7 +136,7 @@ export default function ExaminePage(): JSX.Element {
             consent={consent}
             onConsentChange={setConsent}
           />
-          <ScenarioPicker onSelect={onSelectScenario} />
+          <ScenarioPicker onSelect={onSelectScenario} defaultOpen={scenariosOpen} />
           <Card title={t("examine.claimedInterval")}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-xs text-muted">Start
