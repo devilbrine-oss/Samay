@@ -7,8 +7,34 @@ import { DataKindBadge } from "@/components/DataKindBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { alpha, HARMONIC_COLOURS, runs, VIZ } from "@/lib/viz";
+import { useT } from "@/lib/i18n";
 
 type YMode = "hz" | "dev";
+
+// Colour alone is not a legend: each harmonic also gets its own line style, so
+// the traces stay separable in print and for colour-blind readers.
+const HARMONIC_DASH: Record<number, string> = { 1: "solid", 2: "solid", 3: "dash", 4: "dot" };
+const FUSED_DASH = "longdash";
+
+/** A tiny line sample that repeats the harmonic's dash pattern. */
+function dashSwatch(dash: string): React.CSSProperties {
+  const pattern: Record<string, string> = {
+    solid: "currentColor 0 100%",
+    dash: "currentColor 0 4px, transparent 4px 7px",
+    dot: "currentColor 0 2px, transparent 2px 5px",
+    longdash: "currentColor 0 7px, transparent 7px 10px",
+    dashdot: "currentColor 0 5px, transparent 5px 7px, currentColor 7px 9px, transparent 9px 11px",
+  };
+  return { backgroundImage: `repeating-linear-gradient(90deg, ${pattern[dash] ?? pattern.solid})` };
+}
+
+function lastPoint(trace: TraceModel, mode: YMode): { x: number; y: number } | null {
+  for (let i = trace.t_s.length - 1; i >= 0; i -= 1) {
+    const f = trace.freq_hz[i];
+    if (f !== null) return { x: trace.t_s[i], y: mode === "dev" ? (f - 50) * 1000 : f };
+  }
+  return null;
+}
 
 function values(trace: TraceModel, mode: YMode): (number | null)[] {
   return trace.freq_hz.map((f) => (f === null ? null : mode === "dev" ? (f - 50) * 1000 : f));
@@ -21,6 +47,7 @@ function scatter(
   colour: string,
   width: number,
   visible: boolean,
+  dash = "solid",
 ): PlotDatum {
   const customdata = trace.t_s.map((_, i) => [
     trace.snr_db?.[i] ?? null,
@@ -36,7 +63,7 @@ function scatter(
     customdata,
     visible: visible ? true : "legendonly",
     connectgaps: false,
-    line: { color: colour, width },
+    line: { color: colour, width, dash },
     hovertemplate:
       `t=%{x:.2f} s<br>` +
       `%{fullData.name}: %{y:.4f} ${unit}<br>` +
@@ -46,6 +73,7 @@ function scatter(
 }
 
 export function HarmonicTraces({ extraction }: { extraction: ExtractionResult }): JSX.Element {
+  const { t } = useT();
   const [mode, setMode] = useState<YMode>("hz");
   const [highlightWeak, setHighlightWeak] = useState(true);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
@@ -75,12 +103,28 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
         HARMONIC_COLOURS[h.k] ?? VIZ.violet,
         1.6,
         isOn(h.key),
+        HARMONIC_DASH[h.k] ?? "dashdot",
       ),
     );
   }
   if (fused) {
-    data.push(scatter("fused", fused, mode, VIZ.ink, 3.4, isOn("fused")));
+    data.push(scatter("fused", fused, mode, VIZ.ink, 3.4, isOn("fused"), FUSED_DASH));
   }
+
+  // Direct labels at the end of each line, so no colour key is needed.
+  const annotations: Array<Record<string, unknown>> = [];
+  const label = (trace: TraceModel, text: string, colour: string): void => {
+    const p = lastPoint(trace, mode);
+    if (!p) return;
+    annotations.push({
+      x: p.x, y: p.y, text, showarrow: false, xanchor: "left", xshift: 4,
+      font: { color: colour, size: 12 },
+    });
+  };
+  for (const h of harmonics) {
+    if (isOn(h.key)) label(h.trace, `k=${h.k}`, HARMONIC_COLOURS[h.k] ?? VIZ.violet);
+  }
+  if (fused && isOn("fused")) label(fused, "fused", VIZ.ink);
 
   const shapes: PlotLayout[] = [];
   if (highlightWeak && reference) {
@@ -114,7 +158,7 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
 
   if (data.length === 0) {
     return (
-      <Card title="Harmonic traces" right={<DataKindBadge kind={extraction.audio.data_kind} />}>
+      <Card title={t("extract.traces.title")} right={<DataKindBadge kind={extraction.audio.data_kind} />}>
         <EmptyState title="No harmonic traces available." />
       </Card>
     );
@@ -122,7 +166,7 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
 
   return (
     <Card
-      title="Harmonic traces — fundamental-equivalent"
+      title={t("extract.traces.title")}
       accent="accent"
       right={<DataKindBadge kind={extraction.audio.data_kind} />}
     >
@@ -152,11 +196,12 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
               type="button"
               aria-pressed={isOn(h.key)}
               onClick={() => toggle(h.key)}
-              className={`rounded-full border px-2 py-0.5 font-mono transition-colors focus-ring ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono transition-colors focus-ring ${
                 isOn(h.key) ? "border-current" : "border-border opacity-45"
               }`}
               style={{ color: HARMONIC_COLOURS[h.k] ?? VIZ.violet }}
             >
+              <span aria-hidden className="h-0.5 w-4" style={dashSwatch(HARMONIC_DASH[h.k] ?? "dashdot")} />
               k={h.k}
             </button>
           ))}
@@ -165,10 +210,11 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
               type="button"
               aria-pressed={isOn("fused")}
               onClick={() => toggle("fused")}
-              className={`rounded-full border border-border px-2 py-0.5 font-mono text-text transition-colors focus-ring ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 font-mono text-text transition-colors focus-ring ${
                 isOn("fused") ? "" : "opacity-45"
               }`}
             >
+              <span aria-hidden className="h-0.5 w-4" style={dashSwatch(FUSED_DASH)} />
               fused
             </button>
           )}
@@ -183,8 +229,9 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
           xaxis: { title: "Time from audio start (s)", range: xRange },
           yaxis: { title: mode === "dev" ? "Deviation (mHz)" : "Fundamental-equivalent frequency (Hz)" },
           shapes,
+          annotations,
           hovermode: "x unified",
-          legend: { orientation: "h", y: -0.22 },
+          showlegend: false,
         }}
       />
       <p className="mt-2 text-xs text-muted">

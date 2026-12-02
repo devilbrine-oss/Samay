@@ -1,6 +1,9 @@
+"use client";
 import type { ExtractionResult, QualityResult } from "@/lib/schemas";
 import { Card } from "@/components/Card";
 import { DataKindBadge } from "@/components/DataKindBadge";
+import { InfoTip } from "@/components/InfoTip";
+import { useT } from "@/lib/i18n";
 import { fmtHz, fmtNullable, fmtPpm } from "@/lib/format";
 import { VIZ } from "@/lib/viz";
 
@@ -21,13 +24,14 @@ export function QualityTable({
   quality: QualityResult;
   extraction: ExtractionResult;
 }): JSX.Element {
+  const { t } = useT();
   const ml = quality.ml_quality;
   const weights = Object.entries(extraction.fusion_weights).sort(([a], [b]) => Number(a) - Number(b));
 
   return (
     <div className="space-y-4">
       <Card
-        title="Harmonic quality"
+        title={t("extract.table.title")}
         accent="info"
         right={<DataKindBadge kind={extraction.audio.data_kind} />}
       >
@@ -35,14 +39,21 @@ export function QualityTable({
           <table className="w-full text-sm" data-testid="quality-table">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-muted">
-                <th className="py-2 pr-3">k</th>
-                <th className="py-2 pr-3">Nominal centre</th>
-                <th className="py-2 pr-3 text-right" title="p10 SNR shown on hover">Median SNR</th>
-                <th className="py-2 pr-3 text-right">Peak sharpness</th>
-                <th className="py-2 pr-3 text-right">Valid</th>
-                <th className="py-2 pr-3 text-right">Continuity</th>
-                <th className="py-2 pr-3 text-right">σ f₀</th>
-                <th className="py-2 text-center">Usable</th>
+                <th className="py-2 pr-3">{t("extract.table.harmonic")}</th>
+                <th className="py-2 pr-3">{t("extract.table.centre")}</th>
+                <th className="py-2 pr-3 text-right">
+                  <span className="inline-flex items-center gap-1">
+                    {t("extract.table.snr")} (dB)
+                    <InfoTip label={`${t("extract.table.snr")} (dB)`}>{t("extract.table.snrTip")}</InfoTip>
+                  </span>
+                </th>
+                <th className="py-2 pr-3 text-right">{t("extract.table.sharp")}</th>
+                <th className="py-2 pr-3 text-right">{t("extract.table.valid")}</th>
+                <th className="py-2 pr-3 text-right">{t("extract.table.continuity")}</th>
+                <th className="py-2 pr-3 text-right" title={t("extract.table.disagreementTip")}>
+                  {t("extract.table.scatter")}
+                </th>
+                <th className="py-2 text-center">{t("extract.table.usable")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -91,7 +102,10 @@ export function QualityTable({
             <div className="font-mono tabular-nums">{fmtNullable(quality.noise_floor_db, 1)} dB</div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-wide text-muted">Harmonic consistency</div>
+            <div className="inline-flex items-center gap-1 text-xs uppercase tracking-wide text-muted">
+              {t("extract.table.disagreement")}
+              <InfoTip label={t("extract.table.disagreement")}>{t("extract.table.disagreementTip")}</InfoTip>
+            </div>
             <div className="font-mono tabular-nums">
               {quality.harmonic_consistency_hz === null ? "—" : `${(quality.harmonic_consistency_hz * 1000).toFixed(2)} mHz`}
             </div>
@@ -101,15 +115,6 @@ export function QualityTable({
             <div className="font-mono tabular-nums">{pct(quality.valid_window_fraction)}</div>
           </div>
         </div>
-
-        {quality.reasons.length > 0 && (
-          <div className="mt-4">
-            <div className="text-xs uppercase tracking-wide text-muted">Reasons</div>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
-              {quality.reasons.map((r, i) => <li key={i}>{r}</li>)}
-            </ul>
-          </div>
-        )}
 
         <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <div>

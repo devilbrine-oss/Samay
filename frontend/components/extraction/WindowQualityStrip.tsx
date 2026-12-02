@@ -3,9 +3,12 @@ import type { TraceModel } from "@/lib/schemas";
 import { Card } from "@/components/Card";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { PlotlyChart } from "@/components/PlotlyChart";
+import { InfoTip } from "@/components/InfoTip";
+import { useT } from "@/lib/i18n";
 import { VIZ } from "@/lib/viz";
 
 export function WindowQualityStrip({ trace }: { trace: TraceModel }): JSX.Element {
+  const { t } = useT();
   const xRange =
     trace.t_s.length > 0
       ? [trace.t_s[0] - trace.step_s / 2, trace.t_s[trace.t_s.length - 1] + trace.step_s / 2]
@@ -34,8 +37,7 @@ export function WindowQualityStrip({ trace }: { trace: TraceModel }): JSX.Elemen
               [0.65, VIZ.amber],
               [1, VIZ.green],
             ],
-            showscale: true,
-            colorbar: { title: "q", thickness: 8, len: 0.9, outlinewidth: 0, tickfont: { size: 9 } },
+            showscale: false,
             hovertemplate: "t=%{x:.2f} s<br>quality=%{z:.2f}<extra></extra>",
           },
         ]}
@@ -46,10 +48,22 @@ export function WindowQualityStrip({ trace }: { trace: TraceModel }): JSX.Elemen
           showlegend: false,
         }}
       />
-      <div className="mt-1 flex justify-between text-xs text-muted">
-        <span className="text-bad">0 · weak</span>
-        <span className="text-warn">0.3</span>
-        <span className="text-ok">1 · strong</span>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-3 rounded-sm" style={{ background: VIZ.red }} />
+          {t("extract.strip.weak")}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-3 rounded-sm" style={{ background: VIZ.amber }} />
+          {t("extract.strip.borderline")}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="h-2.5 w-3 rounded-sm" style={{ background: VIZ.green }} />
+          {t("extract.strip.strong")}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <InfoTip label={t("extract.strip.tipLabel")}>{t("extract.strip.tip")}</InfoTip>
+        </span>
       </div>
     </Card>
   );
