@@ -58,7 +58,11 @@ function Glyph({ status }: { status: Status }): JSX.Element {
   );
 }
 
-export function StatusBadge({ status, lang }: { status: Status; lang?: Lang }): JSX.Element {
+export function StatusBadge({ status, lang, size = "sm" }: {
+  status: Status;
+  lang?: Lang;
+  size?: "sm" | "lg";
+}): JSX.Element {
   const hook = useT();
   const l = lang ?? hook.lang;
   const label = dictionaries[l][`status.${status}` as TKey];
@@ -66,7 +70,8 @@ export function StatusBadge({ status, lang }: { status: Status; lang?: Lang }): 
     <span
       data-testid="status-badge"
       className={clsx(
-        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold",
+        "inline-flex items-center gap-2 rounded-full font-semibold",
+        size === "lg" ? "px-4 py-2 text-base" : "px-3 py-1 text-sm",
         STYLE[status],
       )}
     >
