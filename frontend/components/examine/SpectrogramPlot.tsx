@@ -53,13 +53,13 @@ export function SpectrogramPlot({ id, extraction }: {
       title={`${t("examine.harmonic")} ${harmonic} (${centre} Hz)`}
       right={view ? <DataKindBadge kind={view.data_kind as DataKind} /> : undefined}
     >
-      <div role="group" aria-label={t("examine.harmonic")} className="mb-3 flex gap-1">
+      <div role="group" aria-label={t("examine.harmonic.label")} className="mb-3 inline-flex overflow-hidden rounded border border-input text-sm">
         {HARMONICS.map((k) => (
           <button
             key={k} type="button" onClick={() => setHarmonic(k)} aria-pressed={harmonic === k}
-            className={`min-h-[40px] rounded px-4 text-sm focus-ring ${harmonic === k ? "bg-accent text-bg" : "border border-input text-muted hover:text-text"}`}
+            className={`min-h-[40px] px-3 font-medium transition-colors focus-ring ${harmonic === k ? "bg-accent text-bg" : "text-muted hover:text-text"}`}
           >
-            {k}
+            {k * 50} Hz
           </button>
         ))}
       </div>

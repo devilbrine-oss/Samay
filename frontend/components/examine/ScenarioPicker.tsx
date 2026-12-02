@@ -7,9 +7,10 @@ import { Card } from "@/components/Card";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { Skeleton } from "@/components/Skeleton";
 
-export function ScenarioPicker({ onSelect, defaultOpen = false }: {
+export function ScenarioPicker({ onSelect, defaultOpen = false, collapsed = false }: {
   onSelect: (s: DemoScenario) => void;
   defaultOpen?: boolean;
+  collapsed?: boolean;
 }): JSX.Element {
   const { t } = useT();
   const [open, setOpen] = useState(defaultOpen);
@@ -20,6 +21,11 @@ export function ScenarioPicker({ onSelect, defaultOpen = false }: {
   useEffect(() => {
     if (defaultOpen) setOpen(true);
   }, [defaultOpen]);
+
+  // Once the examiner has their own recording, the teaching samples step back.
+  useEffect(() => {
+    if (collapsed) setOpen(false);
+  }, [collapsed]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -33,7 +39,7 @@ export function ScenarioPicker({ onSelect, defaultOpen = false }: {
 
   return (
     <Card
-      title={t("examine.scenarios")}
+      title={t("examine.trySample")}
       right={
         <button
           type="button"
