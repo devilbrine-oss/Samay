@@ -69,7 +69,7 @@ export function DeviceCard({ onReading }: { onReading?: (r: ReferenceLatest | nu
 
   const start = (): void => {
     if (source === "simulator") void act(() => startSimulator({ duration_s: 120, speedup: 20 }));
-    else if (source === "serial") void act(() => startSerial({ port, baud: 921600 }));
+    else if (source === "serial") void act(() => startSerial({ port, baud: 115200 }));
     else void act(() => startTcp({ host, port: Number(tcpPort) }));
   };
 
