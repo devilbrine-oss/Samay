@@ -1,15 +1,19 @@
-"""SAMAY Reference ENF Logger — MicroPython Firmware for ESP32-S3-WROOM-1 CAM.
+"""SAMAY Reference ENF + INMP441 Audio Logger — MicroPython Firmware for ESP32-S3-WROOM-1 CAM.
 
 Implements SAMAY serial/TCP binary frame protocol v1 (CONTRACT v1.1):
   - HELLO (type 4) on startup and periodically
   - REF_BLOCK (type 1): 200 x uint16 LE 12-bit ADC samples @ 2000 Hz
+  - AUDIO_BLOCK (type 3): optional INMP441 I2S 16-bit PCM @ 16000 Hz
   - HEARTBEAT (type 2): every 1.0 s
   - CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)
 
 Pinout for ESP32-S3-WROOM-1 CAM (e.g. N16R8 / Freenove / Goouuu):
-  - ADC1_CH0 = GPIO 1  (Safe analog input; avoids Camera DVP, Octal PSRAM GPIO 35-37,
-                        USB D-/D+ GPIO 19-20, SD_MMC GPIO 38-40, and strapping pins)
-  - LED_PIN  = GPIO 2  (Optional status LED; set to None if unused)
+  - ADC1_CH0 = GPIO 1   (ENF reference analog input)
+  - LED_PIN  = GPIO 2   (Optional status LED; set to None to disable)
+  - INMP441 I2S (optional; set ENABLE_I2S_AUDIO = True when wired):
+      SCK (BCLK) = GPIO 41
+      WS (LRCLK) = GPIO 42
+      SD (DATA)  = GPIO 21
 
 ELECTRICAL SAFETY:
   NEVER connect mains AC directly to GPIO 1. Use an isolated, certified
@@ -25,28 +29,34 @@ from machine import ADC, Pin, Timer
 ADC_GPIO = 1          # ADC1_CH0 (GPIO 1)
 LED_GPIO = 2          # Status LED (set to None to disable)
 DEVICE_ID = b"SAMAY-S3-CAM-01\x00"   # 16 bytes
-FIRMWARE_VER = b"0.2.0-s3"          # 8 bytes
+FIRMWARE_VER = b"0.2.1-s3"          # 8 bytes
 
 FS_NOMINAL_HZ = 2000
 BLOCK_SAMPLES = 200   # 100 ms per block at 2000 Hz
 ADC_BITS = 12
+
+# --- Optional INMP441 I2S Microphone (set True when wired to GPIO 41/42/21) ---
+ENABLE_I2S_AUDIO = False
+I2S_SCK_GPIO = 41
+I2S_WS_GPIO = 42
+I2S_SD_GPIO = 21
+AUDIO_FS_HZ = 16000
+AUDIO_BLOCK_SAMPLES = 1600  # 100 ms per block at 16 kHz
 
 # --- SAMAY Protocol v1 constants ---
 MAGIC = b"SM"
 VERSION = 1
 T_REF_BLOCK = 1
 T_HEARTBEAT = 2
+T_AUDIO_BLOCK = 3
 T_HELLO = 4
+FMT_INT16 = 1
 STREAM_REFERENCE = 1
+STREAM_AUDIO = 2
 
 FLAG_OVERRUN = 1
 FLAG_CLIP = 2
 FLAG_RESET = 4
-
-_HDR_STRUCT = struct.Struct("<2sBBH")
-_REF_STRUCT = struct.Struct("<IQHBBQQ")
-_HB_STRUCT = struct.Struct("<IIIQ")
-_HELLO_STRUCT = struct.Struct("<16s8sIBHB")
 
 
 def crc16_ccitt_false(data: bytes, init: int = 0xFFFF) -> int:
@@ -67,14 +77,18 @@ def pack_frame(ftype: int, payload: bytes) -> bytes:
     return MAGIC + body + struct.pack("<H", crc)
 
 
-def build_hello_frame() -> bytes:
-    payload = _HELLO_STRUCT.pack(
+def build_hello_frame(stream_kind: int = STREAM_REFERENCE) -> bytes:
+    fs_hz = AUDIO_FS_HZ if stream_kind == STREAM_AUDIO else FS_NOMINAL_HZ
+    blk = AUDIO_BLOCK_SAMPLES if stream_kind == STREAM_AUDIO else BLOCK_SAMPLES
+    bits = 16 if stream_kind == STREAM_AUDIO else ADC_BITS
+    payload = struct.pack(
+        "<16s8sIBHB",
         DEVICE_ID[:16],
         FIRMWARE_VER[:8],
-        FS_NOMINAL_HZ,
-        ADC_BITS,
-        BLOCK_SAMPLES,
-        STREAM_REFERENCE,
+        fs_hz,
+        bits,
+        blk,
+        stream_kind,
     )
     return pack_frame(T_HELLO, payload)
 
@@ -96,12 +110,39 @@ class UnwrappedClock:
         return self._acc
 
 
+def _init_i2s():
+    if not ENABLE_I2S_AUDIO:
+        return None
+    try:
+        from machine import I2S
+
+        return I2S(
+            0,
+            sck=Pin(I2S_SCK_GPIO),
+            ws=Pin(I2S_WS_GPIO),
+            sd=Pin(I2S_SD_GPIO),
+            mode=I2S.RX,
+            bits=16,
+            format=I2S.MONO,
+            rate=AUDIO_FS_HZ,
+            ibuf=AUDIO_BLOCK_SAMPLES * 4,
+        )
+    except Exception:
+        return None
+
+
 def main() -> None:
     adc = ADC(Pin(ADC_GPIO))
-    adc.atten(ADC.ATTN_11DB)  # Full 0 .. ~3.1-3.3 V range on ESP32-S3
-    adc.width(ADC.WIDTH_12BIT)
+    adc.atten(ADC.ATTN_11DB)
+    try:
+        adc.width(ADC.WIDTH_12BIT)
+    except AttributeError:
+        pass  # Newer MicroPython ESP32-S3 builds default to 12-bit with read_u16()
 
     led = Pin(LED_GPIO, Pin.OUT) if LED_GPIO is not None else None
+    i2s = _init_i2s()
+    audio_buf = bytearray(AUDIO_BLOCK_SAMPLES * 2) if i2s is not None else None
+
     clock = UnwrappedClock()
     boot_ms = time.ticks_ms()
 
@@ -137,9 +178,10 @@ def main() -> None:
                 active_buf = buf_b if active_buf is buf_a else buf_a
             sample_idx = 0
 
-    # Write frames over raw USB-CDC / UART stdout buffer
     out = sys.stdout.buffer
-    out.write(build_hello_frame())
+    out.write(build_hello_frame(STREAM_REFERENCE))
+    if i2s is not None:
+        out.write(build_hello_frame(STREAM_AUDIO))
 
     timer = Timer(0)
     timer.init(freq=FS_NOMINAL_HZ, mode=Timer.PERIODIC, callback=_sample_isr)
@@ -149,6 +191,8 @@ def main() -> None:
     blocks_sent = 0
     overruns = 0
     first_block = True
+    audio_seq = 0
+    audio_samples_total = 0
     last_hb_ms = time.ticks_ms()
 
     try:
@@ -173,7 +217,8 @@ def main() -> None:
 
                 ready_buf = None
 
-                header = _REF_STRUCT.pack(
+                header = struct.pack(
+                    "<IQHBBQQ",
                     seq,
                     total_samples,
                     BLOCK_SAMPLES,
@@ -190,17 +235,37 @@ def main() -> None:
                 if led is not None and (blocks_sent % 5 == 0):
                     led.value(1 - led.value())
 
+            if i2s is not None and audio_buf is not None:
+                n_read = i2s.readinto(audio_buf)
+                if n_read and n_read > 0:
+                    n_samp = n_read // 2
+                    a_hdr = struct.pack(
+                        "<IQHIBBQ",
+                        audio_seq,
+                        audio_samples_total,
+                        n_samp,
+                        AUDIO_FS_HZ,
+                        FMT_INT16,
+                        0,
+                        clock.now_us(),
+                    )
+                    out.write(pack_frame(T_AUDIO_BLOCK, a_hdr + audio_buf[:n_read]))
+                    audio_seq += 1
+                    audio_samples_total += n_samp
+
             now_ms = time.ticks_ms()
             if time.ticks_diff(now_ms, last_hb_ms) >= 1000:
                 last_hb_ms = now_ms
                 uptime_ms = time.ticks_diff(now_ms, boot_ms)
-                hb_payload = _HB_STRUCT.pack(uptime_ms, blocks_sent, overruns, clock.now_us())
+                hb_payload = struct.pack("<IIIQ", uptime_ms, blocks_sent, overruns, clock.now_us())
                 out.write(pack_frame(T_HEARTBEAT, hb_payload))
-                out.write(build_hello_frame())
+                out.write(build_hello_frame(STREAM_REFERENCE))
 
             time.sleep_ms(1)
     finally:
         timer.deinit()
+        if i2s is not None:
+            i2s.deinit()
 
 
 if __name__ == "__main__":
