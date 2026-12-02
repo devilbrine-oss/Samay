@@ -8,7 +8,7 @@ import { PlotlyChart } from "@/components/PlotlyChart";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { Skeleton } from "@/components/Skeleton";
 import type { DataKind } from "@/lib/schemas";
-import { VIZ } from "@/lib/viz";
+import { SPECTROGRAM_SCALE, VIZ } from "@/lib/viz";
 
 const HARMONICS = [2, 3, 4] as const;
 
@@ -36,14 +36,18 @@ export function SpectrogramPlot({ id, extraction }: {
   if (view) {
     data.push({
       type: "heatmap", x: view.times_s, y: view.freqs_hz, z: view.mag_db,
-      colorscale: "Viridis", colorbar: { title: "dB" },
+      colorscale: SPECTROGRAM_SCALE,
+      colorbar: { title: { text: "dB", side: "right" }, thickness: 10, tickfont: { size: 12, color: VIZ.muted }, outlinewidth: 0 },
+      hovertemplate: "t=%{x:.1f} s<br>f=%{y:.1f} Hz<br>%{z:.1f} dB<extra></extra>",
+      showlegend: false,
     });
     const fused = extraction?.fused;
     if (fused) {
       data.push({
-        type: "scatter", mode: "lines", name: `fused ×${harmonic}`,
+        type: "scatter", mode: "lines", name: "fused trace",
         x: fused.t_s, y: fused.freq_hz.map((f) => (f === null ? null : f * harmonic)),
-        line: { color: VIZ.cyan, width: 2 }, connectgaps: false,
+        line: { color: VIZ.vermilion, width: 2 }, connectgaps: false,
+        hovertemplate: "t=%{x:.1f} s<br>fused=%{y:.1f} Hz<extra></extra>",
       });
     }
   }
@@ -64,18 +68,17 @@ export function SpectrogramPlot({ id, extraction }: {
         ))}
       </div>
       {error && <div className="text-xs text-bad">{error}</div>}
-      {!view && !error && <Skeleton className="h-64 w-full" />}
+      {!view && !error && <Skeleton className="h-[240px] w-full sm:h-[320px]" />}
       {view && (
         <PlotlyChart
           testId="spectrogram"
-          height={300}
           data={data}
           layout={{
-            yaxis: { range: [centre - 2, centre + 2], title: "Hz" },
-            xaxis: { title: "s" },
+            yaxis: { range: [centre - 2, centre + 2], title: "Frequency (Hz)" },
+            xaxis: { title: "Time (s)" },
             shapes: [{
               type: "line", xref: "paper", x0: 0, x1: 1, y0: centre, y1: centre,
-              line: { color: VIZ.amber, width: 1, dash: "dash" },
+              line: { color: VIZ.graphite, width: 1, dash: "dash" },
             }],
           }}
         />

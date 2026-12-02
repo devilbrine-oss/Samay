@@ -25,7 +25,7 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
       ws = WaveSurferCtor.create({
         container: containerRef.current,
         url: src,
-        waveColor: VIZ.muted,
+        waveColor: VIZ.wave,
         progressColor: VIZ.cyan,
         cursorColor: VIZ.ink,
         height: 96,
@@ -59,7 +59,8 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
         <button
           type="button"
           onClick={() => wsRef.current?.playPause()}
-          className="min-h-[40px] rounded border border-accent px-4 text-sm text-accent hover:bg-accent-soft focus-ring"
+          aria-pressed={playing}
+          className="control-btn min-w-[96px]"
         >
           {playing ? "❚❚ Pause" : "► Play"}
         </button>
@@ -71,7 +72,7 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
           <input
             type="range" min={10} max={300} value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="accent-accent focus-ring"
+            className="range-control"
             aria-label="Waveform zoom"
           />
         </label>
