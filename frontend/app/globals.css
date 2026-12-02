@@ -166,6 +166,14 @@
     background-color: var(--panel);
     box-shadow: 0 1px 2px rgba(34, 32, 28, 0.06);
   }
+  /* Drawer scrim: ink at low opacity over paper. */
+  .scrim {
+    background-color: rgba(34, 32, 28, 0.35);
+  }
+  /* One 150ms fade when the page changes. */
+  .page-fade {
+    animation: pageFade 150ms ease-out both;
+  }
   .placeholder-striped {
     background-image: repeating-linear-gradient(
       45deg, transparent, transparent 4px,
@@ -178,6 +186,11 @@
       rgba(154, 98, 8, 0.05) 6px, rgba(154, 98, 8, 0.05) 12px
     );
   }
+}
+
+@keyframes pageFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
