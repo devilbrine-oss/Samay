@@ -31,7 +31,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate?: () =
     <nav
       aria-label="Primary"
       className={clsx(
-        "shrink-0 border-r border-border bg-panel/80 backdrop-blur-sm",
+        "shrink-0 border-r border-border bg-sidebar",
         "lg:sticky lg:top-16 lg:block lg:h-[calc(100vh-4rem)] lg:w-60 lg:overflow-y-auto",
         open ? "block w-full" : "hidden w-0",
       )}
@@ -39,7 +39,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate?: () =
       <div className="space-y-5 p-3">
         {GROUPS.map((group) => (
           <div key={group}>
-            <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted/70">
+            <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">
               {group}
             </div>
             <ul className="space-y-0.5">
@@ -52,20 +52,13 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate?: () =
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={clsx(
-                        "group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors focus-ring",
+                        "flex min-h-[40px] items-center gap-2.5 rounded px-3 py-2 text-sm transition-colors focus-ring",
                         active
-                          ? "bg-panel-2 text-accent"
-                          : "text-muted hover:bg-panel-2/70 hover:text-text",
+                          ? "bg-accent-soft font-semibold text-accent"
+                          : "text-muted hover:bg-panel-2 hover:text-text",
                       )}
                     >
-                      <span
-                        aria-hidden
-                        className={clsx(
-                          "absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-accent transition-opacity",
-                          active ? "opacity-100" : "opacity-0",
-                        )}
-                      />
-                      <span className={active ? "text-accent" : "text-muted group-hover:text-text"}>{item.icon}</span>
+                      <span aria-hidden>{item.icon}</span>
                       {t(item.key)}
                     </Link>
                   </li>
@@ -74,7 +67,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate?: () =
             </ul>
           </div>
         ))}
-        <p className="px-3 text-[10px] leading-relaxed text-muted/70">
+        <p className="px-3 text-xs leading-relaxed text-muted">
           Experimental ENF analysis. Timestamp uncertainty is uncalibrated.
         </p>
       </div>

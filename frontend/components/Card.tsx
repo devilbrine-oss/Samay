@@ -3,8 +3,14 @@ import type { ReactNode } from "react";
 
 type Accent = "accent" | "ok" | "warn" | "bad" | "info";
 
-const RAIL: Record<Accent, string> = {
-  accent: "bg-accent", ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", info: "bg-info",
+// Only cards that carry a status meaning get the coloured edge; the rest stay
+// plain paper so colour never becomes decoration.
+const EDGE: Record<Accent, string> = {
+  accent: "var(--accent)",
+  ok: "var(--ok)",
+  warn: "var(--warn)",
+  bad: "var(--bad)",
+  info: "var(--info)",
 };
 
 export function Card({ title, children, className, right, accent }: {
@@ -17,18 +23,16 @@ export function Card({ title, children, className, right, accent }: {
   return (
     <section
       className={clsx(
-        "rise relative overflow-hidden rounded-xl border border-border panel-surface p-4",
-        "transition-colors duration-200 hover:border-[#2c4066]",
+        "relative border border-border panel-surface p-4",
+        accent && "border-l-[3px]",
         className,
       )}
+      style={accent ? { borderLeftColor: EDGE[accent] } : undefined}
     >
-      {accent && (
-        <span aria-hidden className={clsx("absolute inset-x-0 top-0 h-px opacity-70", RAIL[accent])} />
-      )}
       {(title || right) && (
         <header className="mb-3 flex items-center justify-between gap-2">
           {title && (
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{title}</h2>
+            <h2 className="text-base font-semibold text-text">{title}</h2>
           )}
           {right}
         </header>
