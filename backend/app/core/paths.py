@@ -49,6 +49,11 @@ def get_data_root() -> Path:
     return Path(raw).expanduser().resolve()
 
 
+def reset_data_root_cache() -> None:
+    """No-op kept for backward compatibility (paths resolve at call time)."""
+    return None
+
+
 def _subdir(name: str) -> Path:
     return get_data_root() / name
 
