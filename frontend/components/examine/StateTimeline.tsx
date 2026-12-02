@@ -34,8 +34,8 @@ export function StateTimeline({ run }: { run: AnalysisRun | null }): JSX.Element
   if (run?.state === "TECHNICAL_FAILURE") extra.push("TECHNICAL_FAILURE");
 
   return (
-    <section aria-label={t("run.timeline")} className="rounded-lg border border-border bg-panel/60 p-3">
-      <h2 className="pb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+    <section aria-label={t("run.timeline")} className="border border-border bg-panel p-3">
+      <h2 className="pb-2 text-base font-semibold text-text">
         {t("run.timeline")}
       </h2>
       <ol className="space-y-1">
@@ -46,10 +46,10 @@ export function StateTimeline({ run }: { run: AnalysisRun | null }): JSX.Element
               key={name}
               className={clsx(
                 "flex items-center justify-between rounded px-2 py-1 text-xs",
-                phase === "completed" && "text-fg",
-                phase === "current" && "bg-accent/10 font-semibold text-accent",
-                phase === "failed" && "text-amber-400",
-                phase === "skipped" && "text-muted/50",
+                phase === "completed" && "text-text",
+                phase === "current" && "bg-accent-soft font-semibold text-accent",
+                phase === "failed" && "text-warn",
+                phase === "skipped" && "text-muted",
               )}
             >
               <span className="font-mono">{name.replace(/_/g, " ").toLowerCase()}</span>

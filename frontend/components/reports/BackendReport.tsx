@@ -39,7 +39,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
   return (
     <article className="space-y-4">
       {watermark ? (
-        <p className="rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-300">
+        <p className="border border-warn bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
           {watermark}
         </p>
       ) : null}
@@ -56,7 +56,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
         <table className="w-full text-sm">
           <tbody>
             {Object.entries(report.key_numbers).map(([label, value]) => (
-              <tr key={label} className="border-t border-border/60 first:border-t-0">
+              <tr key={label} className="border-t border-border first:border-t-0">
                 <th className="w-1/2 px-3 py-1.5 text-left font-normal text-muted">{label}</th>
                 <td className="px-3 py-1.5 font-mono text-xs">{value}</td>
               </tr>
@@ -71,7 +71,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       {report.quality_lines.length > 0 ? (
         <section className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="text-base font-semibold text-text">
             {t("reports.provenance")} · quality
           </h3>
           <ul className="space-y-0.5 font-mono text-xs">{report.quality_lines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -79,7 +79,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
       ) : null}
 
       <section className="space-y-1">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+        <h3 className="text-base font-semibold text-text">
           {t("reports.limitations")}
         </h3>
         <ul className="list-disc space-y-0.5 pl-5 text-sm">
@@ -89,7 +89,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       <section className="grid gap-3 sm:grid-cols-2">
         <div>
-          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-base font-semibold text-text">
             {t("reports.provenance")}
           </h3>
           <dl className="space-y-0.5 text-xs">
@@ -99,7 +99,7 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
           </dl>
         </div>
         <div>
-          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-base font-semibold text-text">
             {t("reports.hashes")}
           </h3>
           <dl className="space-y-0.5 text-xs">
@@ -111,11 +111,11 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent/60"
+        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent"
            href={reportDownloadUrl(report.analysis_id, report.language, "md")}>
           {t("reports.download.md")}
         </a>
-        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent/60"
+        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent"
            href={reportDownloadUrl(report.analysis_id, report.language, "json")}>
           {t("reports.download.json")}
         </a>
@@ -123,14 +123,14 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
 
       {manifest ? (
         <section>
-          <h3 className="pb-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+          <h3 className="pb-1 text-base font-semibold text-text">
             {t("reports.manifest")}
           </h3>
           <table className="w-full text-xs">
             <thead className="text-left text-muted"><tr><th>name</th><th>sha256</th><th>bytes</th></tr></thead>
             <tbody>
               {manifest.artifacts.map((artifact) => (
-                <tr key={artifact.name} className="border-t border-border/60">
+                <tr key={artifact.name} className="border-t border-border">
                   <td className="font-mono">{artifact.name}</td>
                   <td className="break-all font-mono">{artifact.sha256.slice(0, 24)}…</td>
                   <td className="font-mono">{artifact.size_bytes}</td>

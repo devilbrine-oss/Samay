@@ -44,10 +44,10 @@ const STREAM_LABELS: Record<string, { title: string; subtitle: string }> = {
 };
 
 const ASSESSMENT_STYLE: Record<HybridAssessment, string> = {
-  LOW_SYNTHETIC_RISK: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  ELEVATED_SYNTHETIC_RISK: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  HIGH_SYNTHETIC_RISK: "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  INCONCLUSIVE: "border-slate-500/40 bg-slate-500/10 text-slate-300",
+  LOW_SYNTHETIC_RISK: "border-ok bg-ok-soft text-ok",
+  ELEVATED_SYNTHETIC_RISK: "border-warn bg-warn-soft text-warn",
+  HIGH_SYNTHETIC_RISK: "border-bad bg-bad-soft text-bad",
+  INCONCLUSIVE: "border-info bg-info-soft text-info",
 };
 
 export function HybridDetectionPanel(): JSX.Element {
@@ -102,14 +102,14 @@ export function HybridDetectionPanel(): JSX.Element {
             type="file"
             accept=".wav,.flac,audio/*"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-xs text-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-transparent file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:border-[#2c4066]"
+            className="min-h-[40px] rounded text-sm text-muted file:mr-3 file:min-h-[40px] file:rounded file:border file:border-input file:bg-panel-2 file:px-3 file:text-sm file:font-medium file:text-text hover:file:border-accent focus-ring"
           />
           <label className="flex items-center gap-1.5 text-xs text-muted">
             <input
               type="checkbox"
               checked={referenceAvailable}
               onChange={(e) => setReferenceAvailable(e.target.checked)}
-              className="rounded border-border"
+              className="h-4 w-4 accent-accent focus-ring"
             />
             Grid reference available
           </label>
@@ -117,14 +117,14 @@ export function HybridDetectionPanel(): JSX.Element {
             type="button"
             disabled={!file || loading}
             onClick={() => void handleAnalyze()}
-            className="rounded-md border border-cyan-500/50 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-[40px] rounded border border-accent bg-accent px-4 text-sm font-semibold text-bg transition-colors hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
             {loading ? "Analyzing 4 Pillars..." : "Run 4-Pillar Analysis"}
           </button>
         </div>
 
         {error && (
-          <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          <div role="alert" className="border border-bad bg-bad-soft px-3 py-2 text-sm text-bad">
             {error}
           </div>
         )}
@@ -132,20 +132,20 @@ export function HybridDetectionPanel(): JSX.Element {
         {result && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-border p-3">
-                <div className="text-xs uppercase tracking-wider text-muted">Fused Risk Score</div>
+              <div className="border border-border p-3">
+                <div className="text-xs font-medium text-muted">Fused Risk Score</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {result.fused_score !== null ? `${(result.fused_score * 100).toFixed(1)}%` : "—"}
                 </div>
               </div>
-              <div className="rounded-lg border border-border p-3">
-                <div className="text-xs uppercase tracking-wider text-muted">Calibrated Confidence</div>
+              <div className="border border-border p-3">
+                <div className="text-xs font-medium text-muted">Calibrated Confidence</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {(result.confidence * 100).toFixed(1)}%
                 </div>
               </div>
-              <div className="rounded-lg border border-border p-3">
-                <div className="text-xs uppercase tracking-wider text-muted">Stream Agreement</div>
+              <div className="border border-border p-3">
+                <div className="text-xs font-medium text-muted">Stream Agreement</div>
                 <div className="mt-1 font-mono text-lg font-semibold">
                   {(result.inter_stream_agreement * 100).toFixed(1)}%
                 </div>
@@ -153,7 +153,7 @@ export function HybridDetectionPanel(): JSX.Element {
             </div>
 
             {result.inconclusive_reasons.length > 0 && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <div className="border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
                 <span className="font-semibold">Inconclusive / Abstention Reasons:</span>{" "}
                 {result.inconclusive_reasons.join(" ")}
               </div>
@@ -164,18 +164,18 @@ export function HybridDetectionPanel(): JSX.Element {
                 const meta = STREAM_LABELS[s.stream_name] ?? { title: s.stream_name, subtitle: "" };
                 const weight = result.stream_weights[s.stream_name];
                 return (
-                  <div key={s.stream_name} className="rounded-lg border border-border p-3 space-y-2">
+                  <div key={s.stream_name} className="space-y-2 border border-border p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs font-semibold text-ink">{meta.title}</div>
+                        <div className="text-sm font-semibold text-text">{meta.title}</div>
                         <div className="text-xs text-muted">{meta.subtitle}</div>
                       </div>
                       <span
                         className={clsx(
-                          "rounded px-2 py-0.5 font-mono text-xs uppercase",
+                          "rounded-full px-2 py-0.5 font-mono text-xs",
                           s.applicable
-                            ? "bg-cyan-500/15 text-cyan-200"
-                            : "bg-slate-500/20 text-slate-300",
+                            ? "bg-accent-soft text-accent"
+                            : "bg-info-soft text-info",
                         )}
                       >
                         {s.applicable ? "Active" : "Abstained"}
@@ -184,9 +184,9 @@ export function HybridDetectionPanel(): JSX.Element {
 
                     {s.applicable && s.score !== null ? (
                       <>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-2">
                           <div
-                            className="h-full bg-cyan-400 transition-all"
+                            className="h-full bg-accent transition-all"
                             style={{ width: `${Math.round(s.score * 100)}%` }}
                           />
                         </div>
@@ -214,7 +214,7 @@ export function HybridDetectionPanel(): JSX.Element {
               })}
             </div>
 
-            <p className="text-xs text-muted">{result.disclaimer}</p>
+            <p className="text-xs leading-relaxed text-muted">{result.disclaimer}</p>
           </div>
         )}
       </div>

@@ -57,7 +57,7 @@ export default function EvidencePage(): JSX.Element {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">{t("evidence.title")}</h1>
+        <h1 className="text-2xl font-semibold text-text">{t("evidence.title")}</h1>
         <p className="text-sm text-muted">{t("evidence.subtitle")}</p>
       </header>
 
@@ -66,7 +66,7 @@ export default function EvidencePage(): JSX.Element {
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-sm">
-            <thead className="bg-panel/60 text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="bg-panel text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-3 py-2">{t("evidence.id")}</th>
                 <th className="px-3 py-2">{t("evidence.name")}</th>
@@ -79,7 +79,7 @@ export default function EvidencePage(): JSX.Element {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.evidence_id} className="border-t border-border/60">
+                <tr key={row.evidence_id} className="border-t border-border">
                   <td className="px-3 py-2 font-mono text-xs">{row.evidence_id}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export default function EvidencePage(): JSX.Element {
                     <button
                       type="button"
                       onClick={() => verify(row.evidence_id)}
-                      className="rounded border border-border px-2 py-1 text-xs hover:border-accent/60"
+                      className="min-h-[40px] rounded border border-input px-3 text-sm hover:border-accent focus-ring"
                     >
                       {checks[row.evidence_id] === "ok" ? t("evidence.verified")
                         : checks[row.evidence_id] === "mismatch" ? t("evidence.mismatch")

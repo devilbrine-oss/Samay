@@ -51,7 +51,7 @@ export default function ReportsPage(): JSX.Element {
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t("report.title")}</h1>
+          <h1 className="text-2xl font-semibold text-text">{t("report.title")}</h1>
           <p className="text-sm text-muted">{t("report.subtitle")}</p>
         </div>
         <DataKindBadge kind={final.data_provenance.audio} />
@@ -68,8 +68,8 @@ export default function ReportsPage(): JSX.Element {
             type="button"
             onClick={() => setTab(name)}
             className={tab === name
-              ? "border-b-2 border-accent px-3 py-1.5 text-sm font-semibold text-accent"
-              : "px-3 py-1.5 text-sm text-muted hover:text-fg"}
+              ? "border-b-2 border-accent px-3 py-2 text-sm font-semibold text-accent"
+              : "px-3 py-2 text-sm text-muted hover:text-text"}
           >
             {name === "client" ? tUi("reports.tab.client") : tUi("reports.tab.backend")}
           </button>

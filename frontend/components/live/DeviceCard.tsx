@@ -87,7 +87,7 @@ export function DeviceCard(): JSX.Element | null {
   return (
     <Card title={t("live.device")} right={device ? <DataKindBadge kind={device.data_kind} /> : undefined}>
       {simulated && (
-        <p className="mb-3 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-300">
+        <p className="mb-3 border border-warn bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
           {t("live.simulatedBanner")}
         </p>
       )}
@@ -116,7 +116,7 @@ export function DeviceCard(): JSX.Element | null {
           <label className="text-muted" htmlFor="reference-source">{t("live.source")}</label>
           <select id="reference-source" value={source} disabled={Boolean(active) || busy}
             onChange={(e) => setSource(e.target.value as Source)}
-            className="rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring">
+            className="min-h-[40px] rounded border border-input bg-panel px-2 text-sm text-text focus-ring">
             <option value="simulator">{t("live.source.simulator")}</option>
             <option value="serial">{t("live.source.serial")}</option>
             <option value="tcp">{t("live.source.tcp")}</option>
@@ -124,9 +124,9 @@ export function DeviceCard(): JSX.Element | null {
           {source === "serial" && (
             <>
               <button type="button" onClick={() => void showPorts()} disabled={busy}
-                className="rounded border border-border px-2 py-1 text-xs focus-ring">{t("live.ports")}</button>
+                className="min-h-[40px] rounded border border-input px-3 text-sm focus-ring">{t("live.ports")}</button>
               <select aria-label={t("live.port")} value={port} onChange={(e) => setPort(e.target.value)}
-                className="rounded border border-border bg-panel-2 px-2 py-1 text-xs focus-ring">
+                className="min-h-[40px] rounded border border-input bg-panel px-2 text-sm text-text focus-ring">
                 {ports.length === 0 && <option value="">—</option>}
                 {ports.map((p) => <option key={p.device} value={p.device}>{p.device}</option>)}
               </select>
@@ -135,19 +135,19 @@ export function DeviceCard(): JSX.Element | null {
           {source === "tcp" && (
             <>
               <input aria-label={t("live.host")} value={host} onChange={(e) => setHost(e.target.value)}
-                className="w-32 rounded border border-border bg-panel-2 px-2 py-1 text-xs focus-ring" />
+                className="h-10 w-32 rounded border border-input bg-panel px-2 text-sm focus-ring" />
               <input aria-label={t("live.port")} value={tcpPort} onChange={(e) => setTcpPort(e.target.value)}
-                className="w-20 rounded border border-border bg-panel-2 px-2 py-1 text-xs focus-ring" />
+                className="h-10 w-20 rounded border border-input bg-panel px-2 text-sm focus-ring" />
             </>
           )}
           {active ? (
             <button type="button" onClick={() => void act(() => stopReference())} disabled={busy}
-              className="rounded border border-bad px-3 py-1 text-sm text-bad focus-ring disabled:opacity-40">
+              className="min-h-[40px] rounded border border-bad bg-bad-soft px-3 text-sm font-semibold text-bad focus-ring disabled:opacity-40">
               {t("common.stop")}
             </button>
           ) : (
             <button type="button" onClick={start} disabled={busy || (source === "serial" && !port)}
-              className="rounded bg-accent px-3 py-1 text-sm font-semibold text-bg focus-ring disabled:opacity-40">
+              className="min-h-[40px] rounded bg-accent px-4 text-sm font-semibold text-bg hover:bg-accent-hover focus-ring disabled:opacity-40">
               {t("common.start")}
             </button>
           )}
