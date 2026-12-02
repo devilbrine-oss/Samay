@@ -573,13 +573,23 @@ def _edit_to_model(
         idx = np.arange(t.size)
         if t.size > _MAX_SERIES_POINTS:
             idx = np.linspace(0, t.size - 1, _MAX_SERIES_POINTS).astype(int)
+        p_idx = None
+        if phase_z is not None and phase_z.size:
+            p_idx = np.arange(phase_z.size)
+            if phase_z.size > _MAX_SERIES_POINTS:
+                p_idx = np.linspace(0, phase_z.size - 1, _MAX_SERIES_POINTS).astype(int)
+        pt_idx = None
+        if phase_t is not None and phase_t.size:
+            pt_idx = np.arange(phase_t.size)
+            if phase_t.size > _MAX_SERIES_POINTS:
+                pt_idx = np.linspace(0, phase_t.size - 1, _MAX_SERIES_POINTS).astype(int)
         series = EditSeries(
             t_s=t[idx].tolist(),
             residual_z=_json_safe(residual[idx]),
             cusum_pos=_json_safe(cusum_pos[idx]),
             cusum_neg=_json_safe(cusum_neg[idx]),
-            phase_residual_z=None if phase_z is None else _json_safe(phase_z[idx]),
-            phase_t_s=None if phase_t is None else phase_t[idx].tolist(),
+            phase_residual_z=None if p_idx is None else _json_safe(phase_z[p_idx]),
+            phase_t_s=None if pt_idx is None else phase_t[pt_idx].tolist(),
         )
     data = {
         "analysis_id": analysis_id,
