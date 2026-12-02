@@ -29,7 +29,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
 
   if (scores.length === 0 || observed === null) {
     return (
-      <Card title="Null distribution" right={<DataKindBadge kind={kind} />}>
+      <Card bare title="Null distribution" right={<DataKindBadge kind={kind} />}>
         <EmptyState title="Null distribution unavailable.">
           {match.p_value_unavailable_reason ?? "No null replicates were produced for this search."}
         </EmptyState>
@@ -85,7 +85,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
   ];
 
   return (
-    <Card title="Null distribution — search maxima" accent="info" right={<DataKindBadge kind={kind} />}>
+    <Card bare title="Null distribution — search maxima" accent="info" right={<DataKindBadge kind={kind} />}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span
           data-testid="observed-marker"

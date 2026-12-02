@@ -52,7 +52,7 @@ export function CorrelationPlot({
 
   if (!curve || curve.lags_s.length === 0) {
     return (
-      <Card title="Correlation vs lag" right={<DataKindBadge kind={kind} />}>
+      <Card bare title="Correlation vs lag" right={<DataKindBadge kind={kind} />}>
         <EmptyState title="No correlation curve.">
           {match.searched ? "The search produced no curve." : "The reference search was not run."}
         </EmptyState>
@@ -133,7 +133,7 @@ export function CorrelationPlot({
   }
 
   return (
-    <Card title="Correlation vs lag" accent="accent" right={<DataKindBadge kind={kind} />}>
+    <Card bare title="Correlation vs lag" accent="accent" right={<DataKindBadge kind={kind} />}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-muted">
           <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: VIZ.cyan }} />

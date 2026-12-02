@@ -13,12 +13,14 @@ const EDGE: Record<Accent, string> = {
   info: "var(--info)",
 };
 
-export function Card({ title, children, className, right, accent }: {
+export function Card({ title, children, className, right, accent, bare }: {
   title?: string;
   children: ReactNode;
   className?: string;
   right?: ReactNode;
   accent?: Accent;
+  /** No header: used when an outer section already names the content. */
+  bare?: boolean;
 }): JSX.Element {
   return (
     <section
@@ -29,7 +31,7 @@ export function Card({ title, children, className, right, accent }: {
       )}
       style={accent ? { borderLeftColor: EDGE[accent] } : undefined}
     >
-      {(title || right) && (
+      {!bare && (title || right) && (
         <header className="mb-3 flex items-center justify-between gap-2">
           {title && (
             <h2 className="text-base font-semibold text-text">{title}</h2>

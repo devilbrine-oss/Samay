@@ -11,6 +11,7 @@ import { PlotlyChart } from "@/components/PlotlyChart";
 import { Skeleton } from "@/components/Skeleton";
 import { fmtNullable } from "@/lib/format";
 import { meanStd, VIZ } from "@/lib/viz";
+import { useT } from "@/lib/i18n";
 
 const WINDOW_PAD_S = 300; // ± 5 minutes
 
@@ -28,6 +29,7 @@ export function OverlayPlot({
   extraction: ExtractionResult | null;
   selectedLagS: number | null;
 }): JSX.Element {
+  const { t } = useT();
   const [reference, setReference] = useState<ReferenceResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +79,7 @@ export function OverlayPlot({
 
   if (!match.searched) {
     return (
-      <Card title="Overlay" right={<DataKindBadge kind={kind} />}>
+      <Card title={t("matching.section.overlay")} right={<DataKindBadge kind={kind} />}>
         <EmptyState title="Reference search was not run.">
           The quality gate or a missing reference prevented the search, so there is no alignment to overlay.
         </EmptyState>
@@ -87,7 +89,7 @@ export function OverlayPlot({
 
   if (error) {
     return (
-      <Card title="Overlay" right={<DataKindBadge kind={kind} />}>
+      <Card title={t("matching.section.overlay")} right={<DataKindBadge kind={kind} />}>
         <ErrorState message={error} onRetry={() => setAttempt((a) => a + 1)} />
       </Card>
     );
@@ -95,7 +97,7 @@ export function OverlayPlot({
 
   if (loading || !reference) {
     return (
-      <Card title="Overlay" right={<DataKindBadge kind={kind} />}>
+      <Card title={t("matching.section.overlay")} right={<DataKindBadge kind={kind} />}>
         <Skeleton className="h-72 w-full" />
       </Card>
     );
@@ -103,7 +105,7 @@ export function OverlayPlot({
 
   if (!fused) {
     return (
-      <Card title="Overlay" right={<DataKindBadge kind={kind} />}>
+      <Card title={t("matching.section.overlay")} right={<DataKindBadge kind={kind} />}>
         <EmptyState title="No fused audio trace available." />
       </Card>
     );
@@ -146,7 +148,7 @@ export function OverlayPlot({
 
   return (
     <Card
-      title="Overlay — reference vs audio"
+      title={t("matching.section.overlay")}
       accent="info"
       right={
         <span className="flex items-center gap-2">

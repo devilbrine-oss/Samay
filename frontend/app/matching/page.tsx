@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAnalysis } from "@/lib/useAnalysis";
 import type { DataKind } from "@/lib/schemas";
 import { Card } from "@/components/Card";
+import { Collapse } from "@/components/Collapse";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -15,9 +16,15 @@ import { CorrelationPlot } from "@/components/matching/CorrelationPlot";
 import { NullHistogram } from "@/components/matching/NullHistogram";
 import { CandidateTable } from "@/components/matching/CandidateTable";
 import { UncertaintyBreakdown } from "@/components/matching/UncertaintyBreakdown";
-import { fmtNullable } from "@/lib/format";
+import { fmtNullable, fmtP } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+
+const SEARCH_NOT_RUN =
+  "The reference search was not run for this analysis, so no correlation, candidates, or null " +
+  "distribution are available. This is a valid outcome and is not evidence about the recording.";
 
 export default function MatchingPage(): JSX.Element {
+  const { t } = useT();
   const { final, match, extraction, loading, error, refetch } = useAnalysis();
   const [selectedLagS, setSelectedLagS] = useState<number | null>(null);
 
@@ -50,28 +57,36 @@ export default function MatchingPage(): JSX.Element {
   const kind: DataKind = final?.data_provenance.audio ?? extraction?.audio.data_kind ?? "measured";
   const limitations = Array.from(new Set([...(final?.limitations ?? []), ...match.limitations]));
 
+  const claimed = final?.claimed_interval_utc ?? match.claimed_interval_utc ?? null;
+  const candidate = final?.candidate_interval_utc ?? match.candidate_interval_utc ?? null;
+  const offsetS =
+    claimed && candidate ? (Date.parse(candidate[0]) - Date.parse(claimed[0])) / 1000 : null;
+
+  const p = match.empirical_p_value ?? final?.empirical_p_value ?? null;
+
   return (
     <div className="space-y-4">
       <PlaceholderBanner kind={final?.data_provenance.audio ?? kind} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-text">Matching Lab</h1>
-          <p className="text-sm text-muted">
-            Search maxima, alternative lags, and the uncertainty budget behind the timestamp estimate.
-          </p>
+          <h1 className="text-2xl font-semibold text-text">{t("matching.title")}</h1>
+          <p className="text-sm text-muted">{t("matching.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className={`rounded-full border px-2.5 py-1 font-semibold ${
-            match.searched ? "border-ok bg-ok-soft text-ok" : "border-warn bg-warn-soft text-warn"
-          }`}>
-            {match.searched ? "SEARCH PERFORMED" : "SEARCH NOT RUN"}
+          <span
+            className={`rounded-full border px-2.5 py-1 font-semibold ${
+              match.searched ? "border-ok bg-ok-soft text-ok" : "border-info bg-info-soft text-info"
+            }`}
+          >
+            {match.searched ? t("matching.search.performed") : t("matching.search.notRun")}
           </span>
           <span className="rounded-full border border-border px-2.5 py-1 font-mono text-muted">
-            {match.n_lags_tested} lags
+            {match.n_lags_tested} {t("matching.lags")}
           </span>
           <span className="rounded-full border border-border px-2.5 py-1 font-mono text-muted">
-            coverage {match.reference_coverage_fraction === null
+            {t("matching.coverage")}{" "}
+            {match.reference_coverage_fraction === null
               ? "—"
               : `${(match.reference_coverage_fraction * 100).toFixed(1)}%`}
           </span>
@@ -82,13 +97,12 @@ export default function MatchingPage(): JSX.Element {
       <VerdictCard final={final} match={match} kind={kind} />
 
       {!match.searched && (
-        <Card accent="warn" right={<DataKindBadge kind={kind} />}>
-          <p className="text-sm text-warn">
-            The reference search was not run for this analysis, so no correlation, candidates, or null
-            distribution are available. This is a valid outcome and is not evidence about the recording.
-          </p>
+        <Card accent="info" className="bg-info-soft" right={<DataKindBadge kind={kind} />}>
+          <p className="text-sm leading-relaxed text-info">{SEARCH_NOT_RUN}</p>
         </Card>
       )}
+
+      <OverlayPlot match={match} extraction={extraction} selectedLagS={selectedLagS} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <CandidateTable match={match} kind={kind} selectedLagS={selectedLagS} onSelect={setSelectedLagS} />
@@ -100,14 +114,21 @@ export default function MatchingPage(): JSX.Element {
         />
       </div>
 
-      <OverlayPlot match={match} extraction={extraction} selectedLagS={selectedLagS} />
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <Collapse
+        title={t("matching.section.correlation")}
+        value={`ρ ${fmtNullable(match.best_correlation, 4)}`}
+      >
         <CorrelationPlot match={match} kind={kind} selectedLagS={selectedLagS} />
-        <NullHistogram match={match} kind={kind} />
-      </div>
+      </Collapse>
 
-      <Card title="Search context" right={<DataKindBadge kind={kind} />}>
+      <Collapse
+        title={t("matching.section.null")}
+        value={`p ${p === null ? "—" : fmtP(p, match.null_replicates)}`}
+      >
+        <NullHistogram match={match} kind={kind} />
+      </Collapse>
+
+      <Collapse title={t("matching.section.context")} value={`${match.n_lags_tested} ${t("matching.lags")}`}>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-xs uppercase tracking-[0.12em] text-muted">Reference session</dt>
@@ -125,8 +146,18 @@ export default function MatchingPage(): JSX.Element {
             <dt className="text-xs uppercase tracking-[0.12em] text-muted">Runtime</dt>
             <dd className="font-mono tabular-nums">{fmtNullable(match.runtime_s, 2)} s</dd>
           </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">{t("matching.offset")}</dt>
+            <dd className="font-mono tabular-nums">
+              {offsetS === null ? "—" : `${offsetS >= 0 ? "+" : ""}${offsetS.toFixed(1)} s`}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted">{t("matching.nullMethod")}</dt>
+            <dd className="truncate font-mono text-xs">{match.null_method ?? "—"}</dd>
+          </div>
         </dl>
-      </Card>
+      </Collapse>
 
       <LimitationsPanel items={limitations} />
     </div>
