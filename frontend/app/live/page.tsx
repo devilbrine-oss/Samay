@@ -108,6 +108,8 @@ export default function LivePage(): JSX.Element {
                 <tr><td className="py-1 text-muted">Gaps</td><td className="text-right font-mono text-xs">{ref.health.gaps.map((g) => `${g.start_s}–${g.end_s}s`).join(", ") || "—"}</td></tr>
                 <tr><td className="py-1 text-muted">Resets</td><td className="text-right font-mono tabular-nums">{ref.health.resets}</td></tr>
                 <tr><td className="py-1 text-muted">fs nominal / est</td><td className="text-right font-mono tabular-nums">{fmtHz(ref.health.fs_nominal_hz, 2)} / {fmtHz(ref.health.fs_est_hz, 2)} ({fmtPpm(fsDiffPpm)})</td></tr>
+                <tr><td className="py-1 text-muted">{t("live.estimatorDisagreement")}</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.estimator_disagreement_rms_mhz, 1)} mHz</td></tr>
+                <tr><td className="py-1 text-muted">{t("common.precision")}</td><td className="text-right">{ref.precision_claim === "not_validated" ? t("common.notValidated") : t("common.validated")}</td></tr>
                 <tr><td className="py-1 text-muted">Clock uncertainty</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.clock_uncertainty_ms, 0)} ms</td></tr>
                 <tr><td className="py-1 text-muted">Time mapping</td><td className="text-right font-mono text-xs">{ref.health.time_mapping_method ?? "—"}</td></tr>
                 <tr><td className="py-1 text-muted">Clip ratio</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.clip_ratio, 4)}</td></tr>
