@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import "./print.css";
-import { getReferenceTrace, tryGet } from "@/lib/api";
+import { getReferenceTrace, reportDownloadUrl, tryGet } from "@/lib/api";
 import type { ReferenceResult } from "@/lib/schemas";
 import { useAnalysis } from "@/lib/useAnalysis";
 import { DataKindBadge } from "@/components/DataKindBadge";
@@ -12,13 +12,14 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { ReportView } from "@/components/reports/ReportView";
 import { EvidenceManifest } from "@/components/reports/EvidenceManifest";
 import { BackendReport } from "@/components/reports/BackendReport";
+import { LanguageToggleReport } from "@/components/reports/LanguageToggleReport";
 import { useReportT } from "@/lib/i18n_science";
 import { useT } from "@/lib/i18n";
 
 export default function ReportsPage(): JSX.Element {
   const { final, quality, extraction, match, edits, loading, error, refetch } = useAnalysis();
   const { t } = useReportT();
-  const { t: tUi } = useT();
+  const { t: tUi, lang } = useT();
   const [tab, setTab] = useState<"client" | "backend">("client");
   const [reference, setReference] = useState<ReferenceResult | null>(null);
 
@@ -61,6 +62,33 @@ export default function ReportsPage(): JSX.Element {
         <PlaceholderBanner kind={final.data_provenance.audio} />
       </div>
 
+      {/* Actions stay reachable while the report scrolls; hidden in print. */}
+      <div className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded border border-border bg-panel px-3 py-2 shadow-sm">
+        <LanguageToggleReport />
+        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        <a
+          className="min-h-[40px] rounded border border-input px-3 text-sm leading-[40px] hover:border-accent focus-ring"
+          href={reportDownloadUrl(final.analysis_id, lang, "md")}
+          download
+        >
+          {tUi("reports.download.md")}
+        </a>
+        <a
+          className="min-h-[40px] rounded border border-input px-3 text-sm leading-[40px] hover:border-accent focus-ring"
+          href={reportDownloadUrl(final.analysis_id, lang, "json")}
+          download
+        >
+          {tUi("reports.download.json")}
+        </a>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="min-h-[40px] rounded bg-accent px-3 text-sm font-semibold text-bg focus-ring"
+        >
+          {tUi("reports.print")}
+        </button>
+      </div>
+
       <div className="no-print flex gap-1 border-b border-border">
         {(["client", "backend"] as const).map((name) => (
           <button
@@ -85,6 +113,7 @@ export default function ReportsPage(): JSX.Element {
             match={match}
             edits={edits}
             reference={reference}
+            showLangToggle={false}
           />
 
           <EvidenceManifest

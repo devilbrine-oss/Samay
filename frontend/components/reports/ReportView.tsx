@@ -132,8 +132,8 @@ function Cell({ label, value }: { label: string; value: string }): JSX.Element {
 }
 
 export function ReportView({
-  final, quality, extraction, match, edits, reference,
-}: ReportArtifacts): JSX.Element {
+  final, quality, extraction, match, edits, reference, showLangToggle = true,
+}: ReportArtifacts & { showLangToggle?: boolean }): JSX.Element {
   const { t, lang } = useReportT();
   const [agent, setAgent] = useState<AgentText | null>(null);
   const [tab, setTab] = useState<"template" | "agent">("template");
@@ -238,10 +238,10 @@ export function ReportView({
             </button>
           )}
         </div>
-        <LanguageToggleReport />
+        {showLangToggle && <LanguageToggleReport />}
       </div>
 
-      <article className="report-sheet rounded border border-border panel-surface p-5">
+      <article className="report-sheet mx-auto w-full max-w-[210mm] rounded border border-border bg-white p-8 shadow-sm sm:p-10">
         {synthetic && (
           <div className="report-watermark" aria-hidden data-testid="report-watermark">
             {Array.from({ length: 12 }, (_, i) => <span key={i}>{t("report.watermark")}</span>)}
@@ -403,7 +403,7 @@ export function ReportView({
             <ul className="list-disc space-y-0.5 pl-4 text-[9px] leading-snug text-muted">
               {limitations.length === 0 ? <li>—</li> : limitations.map((l, i) => <li key={i}>{l}</li>)}
             </ul>
-            <p className="mt-1 text-[8px] text-muted">{t("report.printNote")}</p>
+            <p className="mt-1 text-[9px] text-muted">{t("report.printNote")}</p>
           </section>
         </div>
       </article>

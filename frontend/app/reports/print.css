@@ -50,7 +50,11 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm;
+    margin: 14mm;
+  }
+
+  :root {
+    color-scheme: light;
   }
 
   html,
@@ -79,6 +83,9 @@
     box-shadow: none !important;
     background: #fff !important;
     background-image: none !important;
+    border-radius: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
   }
@@ -87,11 +94,20 @@
     font-size: 9px;
   }
 
-  .report-content * {
+  .report-content *,
+  .report-sheet * {
     color: #000 !important;
     border-color: #bbb !important;
+    background-color: transparent !important;
     background-image: none !important;
     box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Verdict badges keep their glyph and wording; only the tint goes. */
+  .report-content [data-testid="status-badge"] {
+    background-color: #fff !important;
+    border-color: #000 !important;
   }
 
   .report-content h1 {
