@@ -98,7 +98,7 @@ def test_unified_samay_pipeline(tmp_path: Path, monkeypatch) -> None:
             time.sleep(0.05)
             run = examiner.get_run(job.analysis_id)
         assert run.state in {"REPORT_READY", "CLOSED"}
-        manifest = reports.manifest(job.analysis_id)
+        manifest = reports.ensure(job.analysis_id)
         assert manifest.analysis_id == job.analysis_id
     finally:
         examiner.shutdown()
