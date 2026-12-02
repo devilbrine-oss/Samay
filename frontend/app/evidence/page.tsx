@@ -122,8 +122,63 @@ export default function EvidencePage(): JSX.Element {
           {filtered.length === 0 ? (
             <EmptyState title={t("evidence.filterEmpty")} />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
+            <>
+              {/* Phone stacked cards */}
+              <ul className="space-y-2 sm:hidden">
+                {filtered.map((row) => {
+                  const check = checks[row.evidence_id];
+                  return (
+                    <li key={row.evidence_id} className="space-y-2 rounded-lg border border-border bg-panel p-3 text-sm">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-text">{row.original_filename}</div>
+                          <div className="font-mono text-xs text-muted">{row.evidence_id}</div>
+                        </div>
+                        <DataKindBadge kind={row.data_kind} />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                        <span>{formatBytes(row.size_bytes)} · {row.duration_s ? `${row.duration_s.toFixed(1)} s` : "—"}</span>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${
+                            STATUS_STYLE[row.status] ?? "border-border bg-panel-2 text-muted"
+                          }`}
+                        >
+                          {humanStatus(row.status)}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted">
+                        <div>{formatKathmandu(row.intake_utc)}</div>
+                        <div className="font-mono">{formatUtc(row.intake_utc)}</div>
+                      </div>
+                      <div className="pt-1">
+                        {check?.state === "ok" ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok">
+                            {t("evidence.verified")} · {nptClock(check.at)} NPT
+                          </span>
+                        ) : check?.state === "mismatch" ? (
+                          <div className="text-xs text-bad">
+                            <span className="font-semibold">{t("evidence.mismatch")}</span>
+                            <div className="leading-snug text-muted">{t("evidence.mismatchHint")}</div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => verify(row.evidence_id)}
+                            disabled={check?.state === "checking"}
+                            className="min-h-[44px] w-full rounded border border-input px-3 text-sm hover:border-accent focus-ring disabled:opacity-60"
+                          >
+                            {check?.state === "checking" ? t("evidence.checking") : t("evidence.verify")}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Tablet / desktop table */}
+              <div className="hidden overflow-x-auto rounded-lg border border-border sm:block">
+                <table className="w-full text-sm">
                 <thead className="bg-panel text-left text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-3 py-2">{t("evidence.id")}</th>
@@ -194,7 +249,8 @@ export default function EvidencePage(): JSX.Element {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </>
       )}

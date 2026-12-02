@@ -184,8 +184,33 @@ export default function OverviewPage(): JSX.Element {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <>
+              {/* Phone stacked cards */}
+              <ul className="space-y-2 sm:hidden">
+                {rows.map((row) => (
+                  <li key={row.id} className="relative rounded-lg border border-border bg-panel p-3 hover:bg-panel-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        href={`/matching?a=${row.id}`}
+                        onClick={() => setAnalysisId(row.id)}
+                        className="min-w-0 truncate font-medium text-text underline-offset-2 hover:underline focus-ring after:absolute after:inset-0"
+                      >
+                        {row.filename ?? row.final?.evidence_id ?? row.id}
+                      </Link>
+                      {row.final ? <StatusBadge status={row.final.status} /> : <span className="text-xs text-muted">—</span>}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                      <span className="font-mono">{formatKathmandu(row.final?.created_utc)}</span>
+                      {row.final && <DataKindBadge kind={row.final.data_provenance.audio} />}
+                    </div>
+                    <div className="mt-1 truncate font-mono text-xs text-muted">{row.id}</div>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tablet / desktop table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wide text-muted">
                     <th className="py-2 pr-3 font-medium">{t("home.recent.when")}</th>
@@ -218,7 +243,8 @@ export default function OverviewPage(): JSX.Element {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </Card>
       </div>
