@@ -53,7 +53,7 @@ export function CusumPlot({
       type: "scatter", mode: "lines", name: "CUSUM −",
       x: series.t_s, y: series.cusum_neg,
       xaxis: "x", yaxis: "y2", connectgaps: false,
-      line: { color: VIZ.violet, width: 1.8 },
+      line: { color: VIZ.violet, width: 1.8, dash: "dash" },
       hovertemplate: "t=%{x:.1f} s<br>CUSUM−=%{y:.2f}<extra></extra>",
     },
   ];
@@ -82,7 +82,7 @@ export function CusumPlot({
     });
     annotations.push({
       x: (x0 + x1) / 2, y: 1.02, xref: "x", yref: "paper",
-      text: "data gap", showarrow: false, font: { size: 9, color: VIZ.muted },
+      text: "data gap", showarrow: false, font: { size: 12, color: VIZ.muted },
     });
   }
 
