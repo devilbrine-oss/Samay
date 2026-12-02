@@ -34,11 +34,17 @@ def test_dropped_blocks_produce_a_gap_and_keep_the_session_loadable(world):
 def test_corrupted_blocks_are_counted_as_crc_errors(world):
     from app.api import deps
 
+    import time
+
     controller = deps.get_acquisition()
     controller.stop()
     controller.start_simulator(duration_s=20, speedup=500, faults=FaultPlan(corrupt_blocks={2, 3}),
                                seed=4)
+    deadline = time.monotonic() + 2.0
     status = controller.status()
+    while time.monotonic() < deadline and (status.device is None or status.device.crc_errors < 1):
+        time.sleep(0.05)
+        status = controller.status()
     controller.stop()
     assert status.device is not None
     assert status.device.crc_errors >= 1

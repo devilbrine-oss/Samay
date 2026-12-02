@@ -51,9 +51,9 @@ def test_database_survives_a_reopen(world):
     path = get_db_url().replace("sqlite:///", "")
     first = Database(get_db_url())
     first.create_all()
-    version = first.schema_version
+    version = first.schema_version()
     first.dispose()
     second = Database(get_db_url())
     second.create_all()
-    assert second.schema_version == version
+    assert second.schema_version() == version
     second.dispose()

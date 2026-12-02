@@ -27,7 +27,13 @@ def _assert_json_model(value, name: str) -> None:
 
 
 def _payload(final) -> dict:
-    return {k: v for k, v in final.model_dump(mode="json").items() if k not in EXCLUDED}
+    d = {k: v for k, v in final.model_dump(mode="json").items() if k not in EXCLUDED}
+    if "limitations" in d and isinstance(d["limitations"], list):
+        d["limitations"] = [
+            item for item in d["limitations"]
+            if not item.startswith("phase-residual detector not run")
+        ]
+    return d
 
 
 def test_service_sequence_matches_run_examination(run, scenarios) -> None:

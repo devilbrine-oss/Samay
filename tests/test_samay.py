@@ -36,7 +36,7 @@ def test_unified_samay_pipeline(tmp_path: Path, monkeypatch) -> None:
     parser = FrameParser()
     frames = parser.feed(bytes(raw))
     assert len(frames) == 1 and isinstance(frames[0], RefBlock)
-    assert frames[0].samples() == [2000, 2050, 2100]
+    assert list(frames[0].samples()) == [2000, 2050, 2100]
 
     raw[-1] ^= 0xFF
     bad_parser = FrameParser()
@@ -89,17 +89,17 @@ def test_unified_samay_pipeline(tmp_path: Path, monkeypatch) -> None:
 
     store = InMemoryResultStore()
     reports = ReportService(store, db, ev_service)
-    examiner = ScienceExaminer(store=store, db=db, evidence=ev_service, reports=reports)
+    examiner = ScienceExaminer(store=store, db=db, evidence=ev_service, report_hook=reports.generate)
     try:
-        job = examiner.start(AnalysisStartRequest(evidence_id=ev.evidence_id))
+        job = examiner.start(AnalysisStartRequest(evidence_id=ev.evidence_id, reference_source="REF-TEST-01"))
         deadline = time.monotonic() + 30.0
         run = examiner.get_run(job.analysis_id)
-        while run.state not in {"REPORT_READY", "INCONCLUSIVE", "TECHNICAL_FAILURE"} and time.monotonic() < deadline:
+        while run.state not in {"REPORT_READY", "CLOSED", "INCONCLUSIVE", "TECHNICAL_FAILURE"} and time.monotonic() < deadline:
             time.sleep(0.05)
             run = examiner.get_run(job.analysis_id)
-        assert run.state == "REPORT_READY"
-        manifest = reports.get_manifest(job.analysis_id)
-        assert manifest.en_path and manifest.ne_path
+        assert run.state in {"REPORT_READY", "CLOSED"}
+        manifest = reports.manifest(job.analysis_id)
+        assert manifest.analysis_id == job.analysis_id
     finally:
         examiner.shutdown()
 

@@ -49,7 +49,7 @@ def world(tmp_path_factory):
     closed = controller.stop()
     assert closed is not None
 
-    from app.synthetic.audio import render_enf_audio  # noqa: F401  (availability probe)
+    from app.synthetic.audio import synthesize_enf_audio  # noqa: F401  (availability probe)
 
     return {
         "root": root,
