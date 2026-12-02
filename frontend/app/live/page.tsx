@@ -4,6 +4,7 @@ import { getReferenceTrace, tryGet } from "@/lib/api";
 import type { ReferenceResult } from "@/lib/schemas";
 import { useT } from "@/lib/i18n";
 import { fmtHz, fmtNullable, fmtPpm } from "@/lib/format";
+import { VIZ, alpha } from "@/lib/viz";
 import { Card } from "@/components/Card";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { DataKindBadge } from "@/components/DataKindBadge";
@@ -58,7 +59,7 @@ export default function LivePage(): JSX.Element {
     : [];
   const gapShapes = (ref?.health.gaps ?? []).map((g) => ({
     type: "rect", xref: "x", yref: "paper", x0: g.start_s, x1: g.end_s, y0: 0, y1: 1,
-    fillcolor: "rgba(248,113,113,0.12)", line: { width: 0 },
+    fillcolor: alpha(VIZ.red, 0.12), line: { width: 0 },
   }));
   const fsDiffPpm = ref?.health.fs_nominal_hz && ref.health.fs_est_hz
     ? ((ref.health.fs_est_hz - ref.health.fs_nominal_hz) / ref.health.fs_nominal_hz) * 1e6
@@ -69,7 +70,7 @@ export default function LivePage(): JSX.Element {
       <PlaceholderBanner kind={ref?.data_kind} />
       <DeviceCard />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-semibold">{t("nav.live")}</h1>
+        <h1 className="text-2xl font-semibold text-text">{t("nav.live")}</h1>
         {ref && <DataKindBadge kind={ref.data_kind} />}
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={deviation} onChange={(e) => setDeviation(e.target.checked)} className="h-4 w-4 accent-accent focus-ring" />
@@ -87,7 +88,7 @@ export default function LivePage(): JSX.Element {
         <>
           <Card title={deviation ? "Deviation (mHz)" : "Frequency (Hz)"}>
             <PlotlyChart testId="live-trace" height={300}
-              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y, connectgaps: false, line: { color: "#22D3EE", width: 1.5 } }]}
+              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y, connectgaps: false, line: { color: VIZ.cyan, width: 1.5 } }]}
               layout={{
                 yaxis: deviation ? { title: "mHz" } : { title: "Hz", range: [49.9, 50.1] },
                 xaxis: { title: "s" }, shapes: gapShapes,
@@ -96,7 +97,7 @@ export default function LivePage(): JSX.Element {
           </Card>
           <Card title={t("live.estimatorDiff")}>
             <PlotlyChart testId="live-diff" height={200}
-              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y: diff, connectgaps: false, line: { color: "#60A5FA", width: 1.5 } }]}
+              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y: diff, connectgaps: false, line: { color: VIZ.blue, width: 1.5 } }]}
               layout={{ yaxis: { title: "mHz" }, xaxis: { title: "s" } }}
             />
           </Card>

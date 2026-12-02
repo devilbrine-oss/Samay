@@ -8,6 +8,7 @@ import { PlotlyChart } from "@/components/PlotlyChart";
 import { DataKindBadge } from "@/components/DataKindBadge";
 import { Skeleton } from "@/components/Skeleton";
 import type { DataKind } from "@/lib/schemas";
+import { VIZ } from "@/lib/viz";
 
 const HARMONICS = [2, 3, 4] as const;
 
@@ -42,7 +43,7 @@ export function SpectrogramPlot({ id, extraction }: {
       data.push({
         type: "scatter", mode: "lines", name: `fused ×${harmonic}`,
         x: fused.t_s, y: fused.freq_hz.map((f) => (f === null ? null : f * harmonic)),
-        line: { color: "#22D3EE", width: 2 }, connectgaps: false,
+        line: { color: VIZ.cyan, width: 2 }, connectgaps: false,
       });
     }
   }
@@ -74,7 +75,7 @@ export function SpectrogramPlot({ id, extraction }: {
             xaxis: { title: "s" },
             shapes: [{
               type: "line", xref: "paper", x0: 0, x1: 1, y0: centre, y1: centre,
-              line: { color: "#F59E0B", width: 1, dash: "dash" },
+              line: { color: VIZ.amber, width: 1, dash: "dash" },
             }],
           }}
         />

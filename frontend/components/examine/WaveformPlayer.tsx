@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type WaveSurfer from "wavesurfer.js";
 import { Card } from "@/components/Card";
 import { fmtDuration } from "@/lib/format";
+import { VIZ } from "@/lib/viz";
 
 export function WaveformPlayer({ src }: { src: string }): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -24,9 +25,9 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
       ws = WaveSurferCtor.create({
         container: containerRef.current,
         url: src,
-        waveColor: "#22D3EE",
-        progressColor: "#60A5FA",
-        cursorColor: "#E6EDF7",
+        waveColor: VIZ.muted,
+        progressColor: VIZ.cyan,
+        cursorColor: VIZ.ink,
         height: 96,
         barWidth: 2,
         normalize: true,

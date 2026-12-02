@@ -6,6 +6,7 @@ import { useAnalysis } from "@/lib/useAnalysis";
 import { readRecentIds } from "@/lib/useAnalysis";
 import { useT } from "@/lib/i18n";
 import { fmtHz, fmtNullable, formatUtc } from "@/lib/format";
+import { VIZ } from "@/lib/viz";
 import { Stat } from "@/components/Stat";
 import { Card } from "@/components/Card";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -61,7 +62,7 @@ export default function OverviewPage(): JSX.Element {
             data={[{
               type: "scatter", mode: "lines", name: "f₀ (Hz)",
               x: ref.trace.t_s, y: ref.trace.freq_hz, connectgaps: false,
-              line: { color: "#22D3EE", width: 1.5 },
+              line: { color: VIZ.cyan, width: 1.5 },
             }]}
             layout={{ yaxis: { title: "Hz", range: [49.9, 50.1] }, xaxis: { title: "s" } }}
           />

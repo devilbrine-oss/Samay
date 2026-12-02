@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { PlotDatum, PlotLayout } from "react-plotly.js/factory";
+import { VIZ } from "@/lib/viz";
 
 const Plot = dynamic(
   async () => {
@@ -15,10 +16,10 @@ const Plot = dynamic(
 const DEFAULT_LAYOUT: PlotLayout = {
   paper_bgcolor: "rgba(0,0,0,0)",
   plot_bgcolor: "rgba(0,0,0,0)",
-  font: { color: "#8DA2C0", family: "ui-sans-serif, system-ui" },
+  font: { color: VIZ.muted, size: 12 },
   margin: { l: 56, r: 16, t: 24, b: 40 },
-  xaxis: { gridcolor: "#23324D", zerolinecolor: "#23324D" },
-  yaxis: { gridcolor: "#23324D", zerolinecolor: "#23324D" },
+  xaxis: { gridcolor: VIZ.grid, zerolinecolor: VIZ.grid, linecolor: VIZ.grid, tickcolor: VIZ.grid },
+  yaxis: { gridcolor: VIZ.grid, zerolinecolor: VIZ.grid, linecolor: VIZ.grid, tickcolor: VIZ.grid },
   showlegend: true,
   legend: { orientation: "h" },
 };

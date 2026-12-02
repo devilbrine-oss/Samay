@@ -17,10 +17,6 @@ export const VIZ = {
   panel: "#FBF9F4",
 } as const;
 
-/** Font stack shared by every chart, matching the page type. */
-export const CHART_FONT =
-  "var(--font-plex-sans), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif";
-
 export const HARMONIC_COLOURS: Record<number, string> = {
   1: VIZ.ink,
   2: VIZ.cyan,
