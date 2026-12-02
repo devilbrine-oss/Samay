@@ -41,7 +41,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
           data-testid="provisional-chip"
           className="inline-flex items-center gap-2 rounded-full border border-warn warn-striped px-3 py-1.5 text-xs font-semibold text-warn"
         >
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn animate-pulseDot" />
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />
           {PROVISIONAL_NOTE}
         </div>
       )}
@@ -119,7 +119,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                             onChange={(e) =>
                               setReview((r) => ({ ...r, [ev.event_id]: e.target.value as LocalStatus }))
                             }
-                            className="rounded border border-border bg-panel-2 px-2 py-1 text-xs text-text focus-ring"
+                            className="min-h-[40px] rounded border border-input bg-panel px-2 text-sm text-text focus-ring"
                           >
                             <option value="candidate">candidate</option>
                             <option value="confirmed">confirmed</option>

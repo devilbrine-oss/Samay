@@ -57,7 +57,7 @@ export function SpectrogramPlot({ id, extraction }: {
         {HARMONICS.map((k) => (
           <button
             key={k} type="button" onClick={() => setHarmonic(k)} aria-pressed={harmonic === k}
-            className={`rounded px-3 py-1 text-sm focus-ring ${harmonic === k ? "bg-accent text-bg" : "border border-border text-muted"}`}
+            className={`min-h-[40px] rounded px-4 text-sm focus-ring ${harmonic === k ? "bg-accent text-bg" : "border border-input text-muted hover:text-text"}`}
           >
             {k}
           </button>

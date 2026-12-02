@@ -111,11 +111,11 @@ export function BackendReport({ analysisId }: { analysisId: string | null }): JS
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent"
+        <a className="rounded border border-input px-4 py-2 text-sm hover:border-accent focus-ring"
            href={reportDownloadUrl(report.analysis_id, report.language, "md")}>
           {t("reports.download.md")}
         </a>
-        <a className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent"
+        <a className="rounded border border-input px-4 py-2 text-sm hover:border-accent focus-ring"
            href={reportDownloadUrl(report.analysis_id, report.language, "json")}>
           {t("reports.download.json")}
         </a>

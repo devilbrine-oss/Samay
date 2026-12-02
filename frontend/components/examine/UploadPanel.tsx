@@ -104,31 +104,31 @@ export function UploadPanel({ onUploaded, onEvidence, consent, onConsentChange }
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label>{t("upload.recordingStart")}
               <input type="datetime-local" value={fields.recording_start_utc} onChange={set("recording_start_utc")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label>{t("upload.clockUncertainty")}
               <input type="number" min={0} value={fields.clock_uncertainty_ms} onChange={set("clock_uncertainty_ms")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label>{t("upload.recorder")}
               <input type="text" value={fields.recorder_device} onChange={set("recorder_device")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label>{t("upload.environment")}
               <input type="text" value={fields.environment} onChange={set("environment")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label>{t("upload.distance")}
               <input type="number" min={0} step="0.1" value={fields.source_distance_m} onChange={set("source_distance_m")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label>{t("upload.consentNote")}
               <input type="text" value={fields.consent_note} onChange={set("consent_note")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
             <label className="sm:col-span-2">{t("upload.notes")}
               <textarea rows={2} value={fields.notes} onChange={set("notes")}
-                className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
             </label>
           </div>
         </details>

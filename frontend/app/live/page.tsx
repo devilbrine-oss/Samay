@@ -76,10 +76,10 @@ export default function LivePage(): JSX.Element {
           <input type="checkbox" checked={deviation} onChange={(e) => setDeviation(e.target.checked)} className="h-4 w-4 accent-accent focus-ring" />
           {t("live.deviation")}
         </label>
-        <button type="button" onClick={() => setPaused((p) => !p)} className="rounded border border-border px-3 py-1 text-sm text-muted focus-ring">
+        <button type="button" onClick={() => setPaused((p) => !p)} className="min-h-[40px] rounded border border-input px-4 text-sm text-muted hover:text-text focus-ring">
           {paused ? t("common.resume") : t("common.pause")}
         </button>
-        <button type="button" onClick={exportJson} disabled={!ref} className="rounded border border-accent px-3 py-1 text-sm text-accent focus-ring disabled:opacity-40">
+        <button type="button" onClick={exportJson} disabled={!ref} className="min-h-[40px] rounded border border-accent px-4 text-sm text-accent focus-ring disabled:opacity-40">
           {t("common.export")}
         </button>
       </div>

@@ -59,7 +59,7 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
         <button
           type="button"
           onClick={() => wsRef.current?.playPause()}
-          className="rounded border border-accent px-3 py-1 text-sm text-accent focus-ring"
+          className="min-h-[40px] rounded border border-accent px-4 text-sm text-accent hover:bg-accent-soft focus-ring"
         >
           {playing ? "❚❚ Pause" : "► Play"}
         </button>

@@ -135,11 +135,11 @@ export default function ExaminePage(): JSX.Element {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-xs text-muted">Start
                 <input type="datetime-local" value={claimStart} onChange={(e) => setClaimStart(e.target.value)}
-                  className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                  className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
               </label>
               <label className="text-xs text-muted">End
                 <input type="datetime-local" value={claimEnd} onChange={(e) => setClaimEnd(e.target.value)}
-                  className="mt-1 w-full rounded border border-border bg-panel-2 px-2 py-1 text-sm text-text focus-ring" />
+                  className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
               </label>
             </div>
             <div className="mt-2 text-xs text-muted">

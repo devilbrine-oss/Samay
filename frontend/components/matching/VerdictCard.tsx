@@ -150,7 +150,7 @@ export function VerdictCard({
               key={code}
               data-testid="reason-chip"
               title={code}
-              className="cursor-help rounded-full border border-border bg-panel-2 px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-text"
+              className="min-h-[40px] cursor-help rounded-full border border-input bg-panel-2 px-3 text-xs text-muted transition-colors hover:border-accent hover:text-text focus-ring"
             >
               {reasonLabels[code][lang]}
             </span>
