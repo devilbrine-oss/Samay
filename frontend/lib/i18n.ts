@@ -113,6 +113,58 @@ const en = {
   "reports.provenance": "Provenance",
   "reports.hashes": "Hashes & integrity",
   "reports.keyNumbers": "Key numbers",
+  "app.wordmarkNe": "समय",
+  "nav.group.start": "Start",
+  "nav.group.investigate": "Investigate",
+  "nav.group.records": "Records",
+  "nav.group.reference": "Reference",
+  "nav.close": "Close navigation",
+  "nav.open": "Open navigation",
+  "case.current": "Current case",
+  "case.recent": "Recent cases",
+  "case.none": "No cases yet",
+  "case.paste": "Paste an analysis ID…",
+  "case.pasteOpen": "Open",
+  "case.strip": "Case progress",
+  "case.step.recording": "Recording",
+  "case.step.quality": "Quality",
+  "case.step.match": "Match",
+  "case.step.edits": "Edits",
+  "case.step.report": "Report",
+  "case.step.done": "done",
+  "case.step.skipped": "skipped",
+  "case.step.notRun": "not run",
+  "shell.notice1": "Experimental. Not forensic-certified.",
+  "shell.notice2": "Timestamp uncertainty is uncalibrated.",
+  "glossary.title": "Glossary",
+  "glossary.open": "Open glossary",
+  "glossary.close": "Close glossary",
+  "glossary.intro":
+    "Plain-language definitions. A candidate interval is for expert review, never proof.",
+  "glossary.enf.term": "ENF",
+  "glossary.enf.body":
+    "Electrical network frequency: the small, continuous variation of the 50 Hz mains hum captured in a recording.",
+  "glossary.candidate.term": "Candidate interval",
+  "glossary.candidate.body":
+    "A time interval the recording's ENF is consistent with. Always reported together with its uncertainty.",
+  "glossary.uncertainty.term": "Uncertainty",
+  "glossary.uncertainty.body":
+    "The width around the candidate interval. Timestamp uncertainty is not yet calibrated against a trusted reference.",
+  "glossary.qualityGate.term": "Quality gate",
+  "glossary.qualityGate.body":
+    "The check for enough usable ENF before matching. Failing it is a valid outcome, not an error.",
+  "glossary.inconclusive.term": "Inconclusive",
+  "glossary.inconclusive.body":
+    "Not enough evidence to decide either way. An expected result of this console.",
+  "glossary.editIndicators.term": "Edit indicators",
+  "glossary.editIndicators.body":
+    "Candidate discontinuities a person must review. They are indicators, not a finding.",
+  "glossary.dataKinds.term": "Measured, synthetic, placeholder",
+  "glossary.dataKinds.body":
+    "Where data came from. Synthetic and placeholder data are always labelled wherever they appear.",
+  "glossary.hash.term": "Hash",
+  "glossary.hash.body":
+    "A digest of the file's bytes. It shows the bytes match a recorded digest, not when or how the recording was made.",
 } as const;
 
 export type TKey = keyof typeof en;
@@ -225,6 +277,60 @@ const ne: Record<TKey, string> = {
   "reports.provenance": "स्रोत विवरण",
   "reports.hashes": "ह्यास र अखण्डता",
   "reports.keyNumbers": "मुख्य अङ्कहरू",
+  "app.wordmarkNe": "समय",
+  "nav.group.start": "सुरु",
+  "nav.group.investigate": "अनुसन्धान",
+  "nav.group.records": "अभिलेख",
+  "nav.group.reference": "सन्दर्भ",
+  "nav.close": "नेभिगेसन बन्द गर्नुहोस्",
+  "nav.open": "नेभिगेसन खोल्नुहोस्",
+  "case.current": "हालको केस",
+  "case.recent": "हालका केसहरू",
+  "case.none": "अहिलेसम्म कुनै केस छैन",
+  "case.paste": "विश्लेषण आईडी टाँस्नुहोस्…",
+  "case.pasteOpen": "खोल्नुहोस्",
+  "case.strip": "केस प्रगति",
+  "case.step.recording": "रेकर्डिङ",
+  "case.step.quality": "गुणस्तर",
+  "case.step.match": "मिलान",
+  "case.step.edits": "सम्पादन",
+  "case.step.report": "प्रतिवेदन",
+  "case.step.done": "सम्पन्न",
+  "case.step.skipped": "छाडिएको",
+  "case.step.notRun": "चलेको छैन",
+  "shell.notice1": "प्रयोगात्मक। फरेन्सिक प्रमाणित होइन।",
+  "shell.notice2": "समय अनिश्चितता क्यालिब्रेट गरिएको छैन।",
+  "glossary.title": "शब्दावली",
+  "glossary.open": "शब्दावली खोल्नुहोस्",
+  "glossary.close": "शब्दावली बन्द गर्नुहोस्",
+  // TODO(ne): the entries below are temporary English copies added with the
+  // Section 2 shell rebuild. They need a native-speaker translation.
+  "glossary.intro":
+    "Plain-language definitions. A candidate interval is for expert review, never proof.",
+  "glossary.enf.term": "ENF",
+  "glossary.enf.body":
+    "Electrical network frequency: the small, continuous variation of the 50 Hz mains hum captured in a recording.",
+  "glossary.candidate.term": "Candidate interval",
+  "glossary.candidate.body":
+    "A time interval the recording's ENF is consistent with. Always reported together with its uncertainty.",
+  "glossary.uncertainty.term": "Uncertainty",
+  "glossary.uncertainty.body":
+    "The width around the candidate interval. Timestamp uncertainty is not yet calibrated against a trusted reference.",
+  "glossary.qualityGate.term": "Quality gate",
+  "glossary.qualityGate.body":
+    "The check for enough usable ENF before matching. Failing it is a valid outcome, not an error.",
+  "glossary.inconclusive.term": "Inconclusive",
+  "glossary.inconclusive.body":
+    "Not enough evidence to decide either way. An expected result of this console.",
+  "glossary.editIndicators.term": "Edit indicators",
+  "glossary.editIndicators.body":
+    "Candidate discontinuities a person must review. They are indicators, not a finding.",
+  "glossary.dataKinds.term": "Measured, synthetic, placeholder",
+  "glossary.dataKinds.body":
+    "Where data came from. Synthetic and placeholder data are always labelled wherever they appear.",
+  "glossary.hash.term": "Hash",
+  "glossary.hash.body":
+    "A digest of the file's bytes. It shows the bytes match a recorded digest, not when or how the recording was made.",
 };
 
 export const dictionaries: Record<Lang, Record<TKey, string>> = { en, ne };
