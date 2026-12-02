@@ -1,54 +1,64 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   startExamination, pollJob, audioUrl, getQuality, getTrace, tryGet, ApiError,
-  getRun, listReferenceSessions, BACKEND_MODE,
+  getFinal, getRun, listReferenceSessions, BACKEND_MODE,
 } from "@/lib/api";
 import type {
-  AnalysisRun, DemoScenario, EvidenceManifest, ExamineRequest, JobStatus, QualityResult,
-  ExtractionResult, ReferenceSessionInfo, UploadAudioResponse,
+  AnalysisRun, DemoScenario, EvidenceManifest, ExamineRequest, FinalResult, JobStatus,
+  QualityResult, ExtractionResult, ReferenceSessionInfo, UploadAudioResponse,
 } from "@/lib/schemas";
-import { StateTimeline } from "@/components/examine/StateTimeline";
-import { useT, type TKey } from "@/lib/i18n";
-import { formatKathmandu } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { formatKathmandu, formatUtc } from "@/lib/format";
+import { useAnalysis } from "@/lib/useAnalysis";
+import type { ClaimZone } from "@/lib/timeZone";
 import { Card } from "@/components/Card";
-import { JobProgress } from "@/components/JobProgress";
-import { PlaceholderBanner } from "@/components/PlaceholderBanner";
-import { DataKindBadge } from "@/components/DataKindBadge";
+import { StepCard } from "@/components/examine/StepCard";
 import { UploadPanel } from "@/components/examine/UploadPanel";
+import { ClaimStep } from "@/components/examine/ClaimStep";
+import { ReferenceStep } from "@/components/examine/ReferenceStep";
+import { RunStep, type MissingItem } from "@/components/examine/RunStep";
 import { ScenarioPicker } from "@/components/examine/ScenarioPicker";
 import { WaveformPlayer } from "@/components/examine/WaveformPlayer";
 import { SpectrogramPlot } from "@/components/examine/SpectrogramPlot";
-import { useEffect } from "react";
+import { QualityCard } from "@/components/examine/QualityCard";
+import { ExaminationProgress } from "@/components/examine/ExaminationProgress";
+import { ResultCard } from "@/components/examine/ResultCard";
+import { StateTimeline } from "@/components/examine/StateTimeline";
 
-function toUtcIso(local: string): string | null {
-  if (!local) return null;
-  // datetime-local has no zone; interpret the wall-clock as UTC.
-  return `${local}:00.000Z`;
-}
+const PLACEHOLDER_ID = "AN-PLACEHOLDER";
 
 export default function ExaminePage(): JSX.Element {
   const { t } = useT();
   const router = useRouter();
+  const { setAnalysisId } = useAnalysis();
+
   const [upload, setUpload] = useState<UploadAudioResponse | null>(null);
   const [manifest, setManifest] = useState<EvidenceManifest | null>(null);
-  const [runState, setRunState] = useState<AnalysisRun | null>(null);
+  const [localFile, setLocalFile] = useState<File | null>(null);
+  const [localUrl, setLocalUrl] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ReferenceSessionInfo[]>([]);
   const [consent, setConsent] = useState(false);
   const [audioPath, setAudioPath] = useState("");
   const [referenceSource, setReferenceSource] = useState("");
-  const [claimStart, setClaimStart] = useState("");
-  const [claimEnd, setClaimEnd] = useState("");
+  const [zone, setZone] = useState<ClaimZone>("npt");
+  const [claimStartUtc, setClaimStartUtc] = useState<string | null>(null);
+  const [claimEndUtc, setClaimEndUtc] = useState<string | null>(null);
+  const [noClaim, setNoClaim] = useState(false);
+  const [scenarioTitle, setScenarioTitle] = useState<string | null>(null);
+  const [runState, setRunState] = useState<AnalysisRun | null>(null);
   const [job, setJob] = useState<JobStatus | null>(null);
   const [running, setRunning] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [result, setResult] = useState<FinalResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState("AN-PLACEHOLDER");
+  const [activeId, setActiveId] = useState(PLACEHOLDER_ID);
   const [quality, setQuality] = useState<QualityResult | null>(null);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
-  // "Try a sample scenario" on the overview links here with ?scenarios=1.
   const [scenariosOpen, setScenariosOpen] = useState(false);
 
+  // "Try a sample scenario" on the overview links here with ?scenarios=1.
   useEffect(() => {
     setScenariosOpen(new URLSearchParams(window.location.search).get("scenarios") === "1");
   }, []);
@@ -62,42 +72,73 @@ export default function ExaminePage(): JSX.Element {
     return () => ctrl.abort();
   }, []);
 
-  // Poll the run while it is in flight so the timeline reflects admitted transitions.
+  // Newest measured session by default; if only synthetic ones exist, newest of those.
   useEffect(() => {
-    if (!running || BACKEND_MODE !== "integrated" || activeId === "AN-PLACEHOLDER") return;
+    if (sessions.length === 0) return;
+    setReferenceSource((current) => {
+      if (current) return current;
+      const measured = sessions.filter((s) => s.data_kind === "measured");
+      const pool = measured.length > 0 ? measured : sessions;
+      const newest = [...pool].sort((a, b) => (b.created_utc ?? "").localeCompare(a.created_utc ?? ""))[0];
+      return newest?.path ?? "";
+    });
+  }, [sessions]);
+
+  // A local object URL lets the waveform appear before any examination runs.
+  useEffect(() => {
+    if (!localFile) {
+      setLocalUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(localFile);
+    setLocalUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [localFile]);
+
+  const realId = activeId === PLACEHOLDER_ID ? null : activeId;
+
+  // The placeholder ID is never queried: nothing is rendered for it.
+  useEffect(() => {
+    if (!realId) return;
+    const ctrl = new AbortController();
+    tryGet(() => getQuality(realId, ctrl.signal)).then((q) => { if (!ctrl.signal.aborted) setQuality(q); }).catch(() => undefined);
+    tryGet(() => getTrace(realId, ctrl.signal)).then((x) => { if (!ctrl.signal.aborted) setExtraction(x); }).catch(() => undefined);
+    return () => ctrl.abort();
+  }, [realId]);
+
+  useEffect(() => {
+    if (!running || !realId) return;
     const ctrl = new AbortController();
     let stopped = false;
     const tick = async (): Promise<void> => {
       try {
-        const next = await getRun(activeId, ctrl.signal);
+        const next = await getRun(realId, ctrl.signal);
         if (!stopped) setRunState(next);
       } catch { /* transient: the next tick retries */ }
       if (!stopped) window.setTimeout(() => void tick(), 1200);
     };
     void tick();
     return () => { stopped = true; ctrl.abort(); };
-  }, [running, activeId]);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    tryGet(() => getQuality(activeId, ctrl.signal)).then((q) => { if (!ctrl.signal.aborted) setQuality(q); }).catch(() => undefined);
-    tryGet(() => getTrace(activeId, ctrl.signal)).then((x) => { if (!ctrl.signal.aborted) setExtraction(x); }).catch(() => undefined);
-    return () => ctrl.abort();
-  }, [activeId]);
+  }, [running, realId]);
 
   const onSelectScenario = (s: DemoScenario): void => {
     setAudioPath(s.audio_path);
     setReferenceSource(s.reference_source);
+    setScenarioTitle(s.title);
     if (s.claimed_interval_utc) {
-      setClaimStart(s.claimed_interval_utc[0].slice(0, 16));
-      setClaimEnd(s.claimed_interval_utc[1].slice(0, 16));
+      setClaimStartUtc(s.claimed_interval_utc[0]);
+      setClaimEndUtc(s.claimed_interval_utc[1]);
+      setNoClaim(false);
     }
   };
 
   const run = async (): Promise<void> => {
-    setRunning(true); setError(null);
-    const start = toUtcIso(claimStart);
-    const end = toUtcIso(claimEnd);
+    setRunning(true);
+    setError(null);
+    setResult(null);
+    setStartedAt(Date.now());
+    const start = noClaim ? null : claimStartUtc;
+    const end = noClaim ? null : claimEndUtc;
     const req: ExamineRequest = {
       audio_path: audioPath || upload?.audio_path || "",
       reference_source: referenceSource,
@@ -110,9 +151,10 @@ export default function ExaminePage(): JSX.Element {
       setJob(started);
       const done = await pollJob(started.analysis_id, { onUpdate: setJob });
       setJob(done);
-      if (done.state === "completed" || done.state === "inconclusive") {
-        router.push(`/matching?a=${done.analysis_id}`);
-      }
+      // Stay on this page: the verdict appears in place.
+      setAnalysisId(started.analysis_id);
+      const f = await tryGet(() => getFinal(started.analysis_id));
+      setResult(f);
     } catch (e) {
       setError(e instanceof ApiError ? `${e.code}: ${e.message}` : "examination failed");
     } finally {
@@ -120,87 +162,139 @@ export default function ExaminePage(): JSX.Element {
     }
   };
 
-  const hasAudio = audioPath !== "" || upload !== null || manifest !== null;
-  const canRun = consent && hasAudio && referenceSource !== "" && !running;
-  const claimStartIso = toUtcIso(claimStart);
-  const claimEndIso = toUtcIso(claimEnd);
+  const hasRecording = Boolean(localFile || manifest || upload || audioPath);
+  const fileName =
+    manifest?.original_filename ?? upload?.original_name ?? (audioPath ? audioPath.split("/").pop() ?? null : null);
+  const claimDone = noClaim || Boolean(claimStartUtc && claimEndUtc);
+  const durationS = manifest?.duration_s ?? null;
+
+  const missing: MissingItem[] = [];
+  if (!consent) missing.push({ key: "consent", target: "#step-1" });
+  if (!hasRecording) missing.push({ key: "recording", target: "#step-1" });
+  if (!referenceSource) missing.push({ key: "reference", target: "#step-3" });
+
+  const claimLabel = noClaim
+    ? t("examine.claim.noClaim")
+    : claimStartUtc && claimEndUtc
+      ? `${formatUtc(claimStartUtc)} → ${formatUtc(claimEndUtc)} · ${formatKathmandu(claimStartUtc)} → ${formatKathmandu(claimEndUtc)}`
+      : "—";
+
+  const jobFailed = job?.state === "failed" && !result;
+  const early = Boolean(
+    result && (result.status === "TECHNICAL_FAILURE" || result.enf_detected === false || result.quality_class === "unusable"),
+  );
+  const resultKind = result?.data_provenance.audio ?? manifest?.data_kind ?? extraction?.audio.data_kind ?? null;
+
+  const openResult = (route: "/matching" | "/edits" | "/reports"): void => {
+    const id = result?.analysis_id ?? realId;
+    router.push(id ? `${route}?a=${id}` : route);
+  };
 
   return (
-    <div className="space-y-4">
-      <PlaceholderBanner kind="placeholder" />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* Left: the form, in the order an examiner works. */}
+      <div className="space-y-4">
+        <ScenarioPicker
+          onSelect={onSelectScenario}
+          defaultOpen={scenariosOpen}
+          collapsed={hasRecording}
+        />
+
+        <StepCard id="step-1" step={1} title={t("step.recording")} done={hasRecording}>
           <UploadPanel
-            onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); }}
-            onEvidence={(m) => setManifest(m)}
+            onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); setManifest(null); }}
+            onEvidence={(m) => { setManifest(m); setUpload(null); }}
+            onFileSelected={setLocalFile}
             consent={consent}
             onConsentChange={setConsent}
+            disabled={running}
           />
-          <ScenarioPicker onSelect={onSelectScenario} defaultOpen={scenariosOpen} />
-          <Card title={t("examine.claimedInterval")}>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="text-xs text-muted">Start
-                <input type="datetime-local" value={claimStart} onChange={(e) => setClaimStart(e.target.value)}
-                  className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
-              </label>
-              <label className="text-xs text-muted">End
-                <input type="datetime-local" value={claimEnd} onChange={(e) => setClaimEnd(e.target.value)}
-                  className="mt-1 h-10 w-full rounded border border-input bg-panel px-2 text-sm text-text focus-ring" />
-              </label>
-            </div>
-            <div className="mt-2 text-xs text-muted">
-              {t("examine.kathmanduHelper")}: {formatKathmandu(claimStartIso)} → {formatKathmandu(claimEndIso)}
-            </div>
-          </Card>
-          <Card title={t("examine.referenceSource")}>
-            <input type="text" value={referenceSource} onChange={(e) => setReferenceSource(e.target.value)}
-              list="reference-sources" placeholder="datasets/reference/… or .csv"
-              className="w-full rounded border border-border bg-panel-2 px-2 py-1 font-mono text-sm text-text focus-ring" />
-            <datalist id="reference-sources">
-              {sessions.map((s) => (
-                <option key={s.session_id} value={s.path}>{s.session_id} · {s.data_kind}</option>
-              ))}
-            </datalist>
-          </Card>
-          <button type="button" onClick={() => void run()} disabled={!canRun}
-            className="w-full rounded bg-accent px-4 py-2 font-semibold text-bg focus-ring disabled:opacity-40">
-            {running ? t("common.loading") : t("common.run")}
-          </button>
-          {error && <div role="alert" className="text-sm text-bad">{error}</div>}
-          {job && <Card title="Progress"><JobProgress job={job} /></Card>}
-          {BACKEND_MODE === "integrated" && (running || runState) && <StateTimeline run={runState} />}
-        </div>
+        </StepCard>
 
-        <div className="space-y-4">
-          <WaveformPlayer src={audioUrl(activeId)} />
-          <SpectrogramPlot id={activeId} extraction={extraction} />
-          <Card title="Quality" right={quality ? <DataKindBadge kind="placeholder" /> : undefined}>
-            {quality ? (
-              <div className="space-y-3">
-                <span className={`inline-flex rounded px-2 py-1 text-sm font-semibold ${quality.quality_class === "usable" ? "border border-ok text-ok" : quality.quality_class === "weak" ? "border border-warn text-warn" : "border border-bad text-bad"}`}>
-                  {t(`quality.${quality.quality_class}` as TKey)}
-                </span>
-                {quality.quality_class !== "usable" && (
-                  <div className="rounded border border-warn bg-warn-soft p-3 text-sm text-warn">{t("quality.insufficient")}</div>
-                )}
-                <ul className="space-y-1">
-                  {quality.harmonic_quality.map((h) => (
-                    <li key={h.harmonic} className="flex items-center gap-2 text-xs">
-                      <span className="w-10 font-mono text-muted">k={h.harmonic}</span>
-                      <div className="h-2 flex-1 overflow-hidden rounded bg-panel-2">
-                        <div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, ((h.snr_db_median ?? 0) / 30) * 100))}%` }} />
-                      </div>
-                      <span className="w-16 text-right font-mono tabular-nums text-text">{(h.snr_db_median ?? 0).toFixed(1)} dB</span>
-                    </li>
-                  ))}
-                </ul>
-                {quality.reasons.length > 0 && (
-                  <ul className="list-disc pl-5 text-xs text-muted">{quality.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
-                )}
-              </div>
-            ) : <div className="text-sm text-muted">{t("common.none")}</div>}
+        <StepCard id="step-2" step={2} title={t("step.claim")} done={claimDone}>
+          <ClaimStep
+            zone={zone}
+            onZoneChange={setZone}
+            startUtc={claimStartUtc}
+            endUtc={claimEndUtc}
+            onStartChange={setClaimStartUtc}
+            onEndChange={setClaimEndUtc}
+            noClaim={noClaim}
+            onNoClaimChange={setNoClaim}
+            durationS={durationS}
+            disabled={running}
+          />
+        </StepCard>
+
+        <StepCard id="step-3" step={3} title={t("step.reference")} done={referenceSource !== ""}>
+          <ReferenceStep
+            sessions={sessions}
+            value={referenceSource}
+            onChange={setReferenceSource}
+            scenarioLabel={scenarioTitle}
+            disabled={running}
+          />
+        </StepCard>
+
+        <StepCard id="step-4" step={4} title={t("step.run")} done={Boolean(result)}>
+          <RunStep
+            fileLabel={fileName}
+            claimLabel={claimLabel}
+            referenceLabel={referenceSource || null}
+            missing={missing}
+            running={running}
+            locked={running}
+            onRun={() => void run()}
+          />
+          {error && <div role="alert" className="mt-3 text-sm text-bad">{error}</div>}
+        </StepCard>
+      </div>
+
+      {/* Right: what the recording looks like, and what came out of it. */}
+      <div className="space-y-4">
+        {running && <ExaminationProgress job={job} startedAt={startedAt} />}
+
+        {(result || jobFailed) && (
+          <ResultCard
+            status={result?.status ?? "TECHNICAL_FAILURE"}
+            reasonCodes={result?.reason_codes ?? []}
+            intervalUtc={result?.candidate_interval_utc ?? null}
+            uncertaintyMs={result?.timestamp_uncertainty_ms ?? null}
+            uncertaintyStatus={result?.uncertainty_status ?? "uncalibrated"}
+            early={early || jobFailed}
+            onOpen={openResult}
+          />
+        )}
+
+        {!hasRecording && !result && (
+          <Card title={t("step.recording")}>
+            <p className="text-sm leading-relaxed text-muted">{t("examine.preview.empty")}</p>
           </Card>
-        </div>
+        )}
+
+        {(localUrl || realId) && (
+          <WaveformPlayer src={localUrl ?? audioUrl(realId as string)} />
+        )}
+
+        {realId && (quality || extraction) && (
+          <SpectrogramPlot id={realId} extraction={extraction} />
+        )}
+
+        {realId && quality && (
+          <QualityCard quality={quality} kind={resultKind ?? "measured"} />
+        )}
+
+        {runState && (
+          <details className="rounded border border-border bg-panel">
+            <summary className="min-h-[40px] cursor-pointer select-none px-4 py-3 text-sm font-semibold text-text focus-ring">
+              {t("examine.technical")}
+            </summary>
+            <div className="border-t border-border p-3">
+              <StateTimeline run={runState} />
+            </div>
+          </details>
+        )}
+
       </div>
     </div>
   );
