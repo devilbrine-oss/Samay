@@ -11,7 +11,7 @@ export function PlaceholderBanner({ kind }: { kind?: DataKind }): JSX.Element | 
     <div
       role="note"
       data-testid="placeholder-banner"
-      className="mb-4 w-full rounded border border-warn bg-warn/10 px-4 py-2 text-sm font-semibold text-warn"
+      className="mb-4 w-full rounded border border-warn bg-warn-soft px-4 py-2 text-sm font-semibold text-warn"
     >
       {t("placeholder.banner")}
     </div>

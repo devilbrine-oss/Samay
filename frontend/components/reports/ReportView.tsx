@@ -73,7 +73,7 @@ function ReportFigure({
           role="img"
           aria-label={title}
           data-testid={`${testId}-svg`}
-          className="w-full rounded border border-border bg-panel-2/40"
+          className="w-full rounded border border-border bg-panel-2"
         >
           <line x1="0" y1="149" x2="640" y2="149" stroke={VIZ.grid} strokeWidth="1" />
           <line x1="0" y1="75" x2="640" y2="75" stroke={VIZ.grid} strokeWidth="0.5" strokeDasharray="4 6" />
@@ -241,7 +241,7 @@ export function ReportView({
         <LanguageToggleReport />
       </div>
 
-      <article className="report-sheet rise rounded-xl border border-border panel-surface p-5">
+      <article className="report-sheet rounded border border-border panel-surface p-5">
         {synthetic && (
           <div className="report-watermark" aria-hidden data-testid="report-watermark">
             {Array.from({ length: 12 }, (_, i) => <span key={i}>{t("report.watermark")}</span>)}
@@ -261,7 +261,7 @@ export function ReportView({
           </div>
 
           <section className="report-section">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.verdict")}</h2>
+            <h2 className="mb-1 text-base font-semibold text-text">{t("report.verdict")}</h2>
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={final.status} lang={lang} />
               {final.timestamp_assessment && final.timestamp_assessment !== final.status && (
@@ -274,7 +274,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.keyNumbers")}</h2>
+            <h2 className="mb-1 text-base font-semibold text-text">{t("report.keyNumbers")}</h2>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
               <Cell label={t("report.correlation")} value={fmtNullable(final.correlation, 4)} />
               <Cell label={t("report.pValue")} value={final.empirical_p_value === null ? "—" : fmtP(final.empirical_p_value, M)} />
@@ -300,7 +300,7 @@ export function ReportView({
 
           <section className="report-section report-grid-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.qualitySummary")}</h2>
+              <h2 className="mb-1 text-base font-semibold text-text">{t("report.qualitySummary")}</h2>
               <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.enfDetected")}</td><td className="text-right font-mono">{final.enf_detected === null ? "—" : final.enf_detected ? t("report.yes") : t("report.no")}</td></tr>
@@ -310,7 +310,7 @@ export function ReportView({
               </table>
             </div>
             <div>
-              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.editSummary")}</h2>
+              <h2 className="mb-1 text-base font-semibold text-text">{t("report.editSummary")}</h2>
               <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.eventCount")}</td><td className="text-right font-mono">{events.length}</td></tr>
@@ -325,7 +325,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.figures")}</h2>
+            <h2 className="mb-1 text-base font-semibold text-text">{t("report.figures")}</h2>
             <div className="report-figures">
               <ReportFigure
                 testId="figure-overlay"
@@ -352,7 +352,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            <h2 className="mb-1 text-base font-semibold text-text">
               {tab === "agent" ? t("report.agentTab") : t("report.summary")}
             </h2>
             {tab === "agent" && agent ? (
@@ -367,7 +367,7 @@ export function ReportView({
 
           <section className="report-section report-grid-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.provenance")}</h2>
+              <h2 className="mb-1 text-base font-semibold text-text">{t("report.provenance")}</h2>
               <table className="w-full text-xs">
                 <tbody>
                   <tr>
@@ -386,7 +386,7 @@ export function ReportView({
               </div>
             </div>
             <div>
-              <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("report.healthSummary")}</h2>
+              <h2 className="mb-1 text-base font-semibold text-text">{t("report.healthSummary")}</h2>
               <table className="w-full text-xs">
                 <tbody>
                   <tr><td className="text-muted">{t("report.passed")}</td><td className="text-right font-mono">{reference ? (reference.health.passed ? t("report.pass") : t("report.check")) : "—"}</td></tr>
@@ -399,7 +399,7 @@ export function ReportView({
           </section>
 
           <section className="report-section">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-warn">{t("report.limitations")}</h2>
+            <h2 className="mb-1 text-base font-semibold text-warn">{t("report.limitations")}</h2>
             <ul className="list-disc space-y-0.5 pl-4 text-[9px] leading-snug text-muted">
               {limitations.length === 0 ? <li>—</li> : limitations.map((l, i) => <li key={i}>{l}</li>)}
             </ul>

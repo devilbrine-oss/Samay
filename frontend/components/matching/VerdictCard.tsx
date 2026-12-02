@@ -31,7 +31,7 @@ function IntervalBlock({
   const from = interval?.[0] ?? null;
   const to = interval?.[1] ?? null;
   return (
-    <div data-testid={testId} className="rounded-lg border border-border bg-panel-2/50 p-3">
+    <div data-testid={testId} className="rounded-lg border border-border bg-panel-2 p-3">
       <div className="text-xs uppercase tracking-[0.14em] text-muted">{label}</div>
       <div className="mt-1 font-mono text-sm tabular-nums text-text">
         {from ? formatUtc(from) : "—"} <span className="text-muted">→</span> {to ? formatUtc(to) : "—"}
@@ -49,7 +49,7 @@ function IntervalBlock({
 
 function Metric({ label, value, sub }: { label: string; value: string; sub?: string }): JSX.Element {
   return (
-    <div className="rounded-lg border border-border bg-panel-2/40 px-3 py-2">
+    <div className="rounded-lg border border-border bg-panel-2 px-3 py-2">
       <div className="text-xs uppercase tracking-[0.14em] text-muted">{label}</div>
       <div className="mt-0.5 text-right font-mono text-xl tabular-nums text-text">{value}</div>
       {sub && <div className="text-right text-xs text-muted">{sub}</div>}
@@ -138,7 +138,7 @@ export function VerdictCard({
       </div>
 
       {match?.p_value_unavailable_reason && (
-        <p className="mt-3 rounded border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
+        <p className="mt-3 rounded border border-warn bg-warn-soft px-3 py-2 text-xs text-warn">
           p-value unavailable: {match.p_value_unavailable_reason}
         </p>
       )}

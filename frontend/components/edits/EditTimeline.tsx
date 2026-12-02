@@ -24,13 +24,13 @@ export function EditTimeline({
         <EmptyState title="No flagged discontinuities. This does not prove the recording is unedited." />
       ) : (
         <div data-testid="edit-timeline">
-          <div className="relative h-16 w-full overflow-hidden rounded-lg border border-border bg-panel-2/60">
+          <div className="relative h-16 w-full overflow-hidden rounded-lg border border-border bg-panel-2">
             <div aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-border" />
             {ticks.map((t, i) => (
               <div
                 key={i}
                 aria-hidden
-                className="absolute top-0 h-full w-px bg-border/60"
+                className="absolute top-0 h-full w-px bg-border"
                 style={{ left: `${(t / span) * 100}%` }}
               />
             ))}

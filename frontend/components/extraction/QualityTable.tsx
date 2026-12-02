@@ -5,9 +5,9 @@ import { fmtHz, fmtNullable, fmtPpm } from "@/lib/format";
 import { VIZ } from "@/lib/viz";
 
 const CLASS_STYLE: Record<QualityResult["quality_class"], string> = {
-  usable: "border border-ok/60 bg-ok/10 text-ok",
-  weak: "border border-warn/60 bg-warn/10 text-warn",
-  unusable: "border border-bad/60 bg-bad/10 text-bad",
+  usable: "border border-ok bg-ok-soft text-ok",
+  weak: "border border-warn bg-warn-soft text-warn",
+  unusable: "border border-bad bg-bad-soft text-bad",
 };
 
 function pct(x: number): string {
@@ -47,7 +47,7 @@ export function QualityTable({
             </thead>
             <tbody className="divide-y divide-border">
               {quality.harmonic_quality.map((h) => (
-                <tr key={h.harmonic} className="hover:bg-panel-2/50">
+                <tr key={h.harmonic} className="hover:bg-panel-2">
                   <td className="py-2 pr-3 font-mono text-accent">k={h.harmonic}</td>
                   <td className="py-2 pr-3 font-mono tabular-nums">{fmtHz(h.nominal_centre_hz, 1)}</td>
                   <td
@@ -151,7 +151,7 @@ export function QualityTable({
         >
           <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
             {Object.entries(ml).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3 rounded bg-panel-2/60 px-2 py-1">
+              <div key={k} className="flex justify-between gap-3 rounded bg-panel-2 px-2 py-1">
                 <dt className="text-muted">{k}</dt>
                 <dd className="font-mono text-text">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
               </div>

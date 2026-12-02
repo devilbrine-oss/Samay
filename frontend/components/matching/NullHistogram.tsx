@@ -89,13 +89,13 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <span
           data-testid="observed-marker"
-          className="inline-flex items-center gap-1.5 rounded-full border border-accent/60 bg-accent/10 px-2 py-0.5 font-mono text-accent"
+          className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2 py-0.5 font-mono text-accent"
         >
           <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: VIZ.cyan }} />
           Observed max ρ = {fmtNullable(observed, 4)}
         </span>
         {critical !== null && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/50 px-2 py-0.5 font-mono text-warn">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-warn px-2 py-0.5 font-mono text-warn">
             <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: VIZ.amber }} />
             α = {alphaLevel} quantile = {fmtNullable(critical, 4)}
           </span>
@@ -110,7 +110,7 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
         layout={{ xaxis: { title: "Maximum ρ per null replicate" }, yaxis: { title: "Replicates" }, shapes, showlegend: false }}
       />
 
-      <div className="mt-2 rounded border border-border bg-panel-2/50 px-3 py-2 font-mono text-xs tabular-nums">
+      <div className="mt-2 rounded border border-border bg-panel-2 px-3 py-2 font-mono text-xs tabular-nums">
         {match.empirical_p_value === null ? (
           <span className="text-warn">
             p-value unavailable — {match.p_value_unavailable_reason ?? "reason not reported"}

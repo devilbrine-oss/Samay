@@ -64,7 +64,7 @@ export default function EditsPage(): JSX.Element {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Edit Review</h1>
+          <h1 className="text-2xl font-semibold text-text">Edit Review</h1>
           <p className="text-sm text-muted">
             Candidate discontinuities for human review — thresholds and false-alarm behaviour are provisional.
           </p>

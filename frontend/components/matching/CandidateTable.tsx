@@ -59,7 +59,7 @@ export function CandidateTable({
                         }
                       }}
                       className={`cursor-pointer transition-colors focus-ring ${
-                        active ? "bg-accent/10 text-text" : "hover:bg-panel-2/60"
+                        active ? "bg-accent-soft text-text" : "hover:bg-panel-2"
                       }`}
                     >
                       <td className="py-2 pr-3">

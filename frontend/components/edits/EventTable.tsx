@@ -39,7 +39,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
       {!edits.detector_validated && (
         <div
           data-testid="provisional-chip"
-          className="inline-flex items-center gap-2 rounded-full border border-warn/60 warn-striped px-3 py-1.5 text-xs font-semibold text-warn"
+          className="inline-flex items-center gap-2 rounded-full border border-warn warn-striped px-3 py-1.5 text-xs font-semibold text-warn"
         >
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn animate-pulseDot" />
           {PROVISIONAL_NOTE}
@@ -72,7 +72,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                   const featureEntries = Object.entries(ev.features);
                   return (
                     <>
-                      <tr key={ev.event_id} data-testid="event-row" className="align-top hover:bg-panel-2/50">
+                      <tr key={ev.event_id} data-testid="event-row" className="align-top hover:bg-panel-2">
                         <td className="py-2 pr-3 font-mono text-xs text-accent">{ev.event_id}</td>
                         <td className="py-2 pr-3 font-mono text-xs tabular-nums">
                           {ev.time_start_s.toFixed(1)}–{ev.time_end_s.toFixed(1)}
@@ -130,7 +130,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
                       {open && (
                         <tr key={`${ev.event_id}-features`}>
                           <td colSpan={7} className="pb-3 pt-1">
-                            <div className="rounded border border-border bg-panel-2/60 p-2">
+                            <div className="rounded border border-border bg-panel-2 p-2">
                               {featureEntries.length === 0 ? (
                                 <span className="text-xs text-muted">No features reported.</span>
                               ) : (
@@ -156,7 +156,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
           </div>
         )}
 
-        <p className="mt-3 rounded border border-warn/40 bg-warn/10 px-3 py-2 text-xs font-semibold text-warn">
+        <p className="mt-3 rounded border border-warn bg-warn-soft px-3 py-2 text-xs font-semibold text-warn">
           {STANDING_NOTE}
         </p>
       </Card>
@@ -171,7 +171,7 @@ export function EventTable({ edits, kind }: { edits: EditResult; kind: DataKind 
             false-alarm rate / min: {fmtNullable(edits.false_alarm_rate_per_min, 3)}
           </span>
           <span className={`rounded-full border px-2 py-0.5 text-xs ${
-            edits.detector_validated ? "border-ok/50 text-ok" : "border-warn/50 text-warn"
+            edits.detector_validated ? "border-ok text-ok" : "border-warn text-warn"
           }`}>
             detector {edits.detector_validated ? "validated" : "not validated"}
           </span>

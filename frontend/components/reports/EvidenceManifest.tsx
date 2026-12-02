@@ -144,7 +144,7 @@ export function EvidenceManifest({
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
-                <tr key={r.name} className="hover:bg-panel-2/50">
+                <tr key={r.name} className="hover:bg-panel-2">
                   <td className="py-2 pr-3 text-xs text-text">{r.name}</td>
                   <td className="py-2 pr-3">
                     <span className="block max-w-[16rem] truncate font-mono text-xs text-muted" title={r.sha256 ?? ""}>
@@ -173,7 +173,7 @@ export function EvidenceManifest({
             {t("report.copyHashes")}
           </button>
           {copied && (
-            <span data-testid="copied-badge" className="rounded-full border border-ok/50 bg-ok/10 px-2 py-0.5 text-xs text-ok">
+            <span data-testid="copied-badge" className="rounded-full border border-ok bg-ok-soft px-2 py-0.5 text-xs text-ok">
               {t("report.copied")}
             </span>
           )}
@@ -181,7 +181,7 @@ export function EvidenceManifest({
             type="button"
             data-testid="download-json"
             onClick={onDownload}
-            className="rounded-lg border border-accent/60 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 focus-ring"
+            className="rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-ring"
           >
             {t("report.downloadJson")}
           </button>

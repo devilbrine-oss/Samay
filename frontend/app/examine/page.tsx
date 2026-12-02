@@ -175,7 +175,7 @@ export default function ExaminePage(): JSX.Element {
                   {t(`quality.${quality.quality_class}` as TKey)}
                 </span>
                 {quality.quality_class !== "usable" && (
-                  <div className="rounded border border-warn bg-warn/10 p-3 text-sm text-warn">{t("quality.insufficient")}</div>
+                  <div className="rounded border border-warn bg-warn-soft p-3 text-sm text-warn">{t("quality.insufficient")}</div>
                 )}
                 <ul className="space-y-1">
                   {quality.harmonic_quality.map((h) => (

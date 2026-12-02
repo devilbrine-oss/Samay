@@ -56,14 +56,14 @@ export default function MatchingPage(): JSX.Element {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Matching Lab</h1>
+          <h1 className="text-2xl font-semibold text-text">Matching Lab</h1>
           <p className="text-sm text-muted">
             Search maxima, alternative lags, and the uncertainty budget behind the timestamp estimate.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded-full border px-2.5 py-1 font-semibold ${
-            match.searched ? "border-ok/50 bg-ok/10 text-ok" : "border-warn/50 bg-warn/10 text-warn"
+            match.searched ? "border-ok bg-ok-soft text-ok" : "border-warn bg-warn-soft text-warn"
           }`}>
             {match.searched ? "SEARCH PERFORMED" : "SEARCH NOT RUN"}
           </span>

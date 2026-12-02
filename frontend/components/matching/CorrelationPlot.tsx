@@ -142,7 +142,7 @@ export function CorrelationPlot({
         {claimedLag !== null && (
           <span
             data-testid="claimed-lag-legend"
-            className="inline-flex items-center gap-1.5 rounded-full border border-warn/50 px-2 py-0.5 text-warn"
+            className="inline-flex items-center gap-1.5 rounded-full border border-warn px-2 py-0.5 text-warn"
           >
             <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: VIZ.amber }} />
             Claimed lag {claimedLag.toFixed(1)} s

@@ -119,7 +119,7 @@ export function CusumPlot({
   return (
     <Card title="Residual & CUSUM" accent="info" right={<DataKindBadge kind={kind} />}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full border border-bad/50 px-2 py-0.5 font-mono text-bad">
+        <span className="rounded-full border border-bad px-2 py-0.5 font-mono text-bad">
           threshold h = ±{h}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-muted">
@@ -127,7 +127,7 @@ export function CusumPlot({
           {GAP_LABEL}
         </span>
         {selectedEvent && (
-          <span className="rounded-full border border-accent/60 bg-accent/10 px-2 py-0.5 font-mono text-accent">
+          <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 font-mono text-accent">
             {selectedEvent.event_id} · {selectedEvent.time_start_s.toFixed(1)}–{selectedEvent.time_end_s.toFixed(1)} s
           </span>
         )}

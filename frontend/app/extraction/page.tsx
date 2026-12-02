@@ -43,7 +43,7 @@ export default function ExtractionPage(): JSX.Element {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">ENF Extraction</h1>
+          <h1 className="text-2xl font-semibold text-text">ENF Extraction</h1>
           <p className="text-sm text-muted">
             Fundamental-equivalent frequency from each harmonic, fused for matching.
           </p>
