@@ -109,7 +109,7 @@ def main(argv=None) -> int:
         else:
             frontend_log = (logs / "frontend.log").open("w", encoding="utf-8")
             npm_cmd = shutil.which("npm") or "npm"
-            command = [npm_cmd, "run", "start"] if (FRONTEND / ".next").is_dir() else [npm_cmd, "run", "dev"]
+            command = [npm_cmd, "run", "start"] if (FRONTEND / ".next" / "BUILD_ID").is_file() else [npm_cmd, "run", "dev"]
             children.append(subprocess.Popen(command, cwd=str(FRONTEND),
                                              stdout=frontend_log, stderr=subprocess.STDOUT))
 
