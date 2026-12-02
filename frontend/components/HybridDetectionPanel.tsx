@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import clsx from "clsx";
 import { API_BASE } from "@/lib/api";
 import { Card } from "@/components/Card";
+import { useT } from "@/lib/i18n";
 
 type HybridAssessment =
   | "LOW_SYNTHETIC_RISK"
@@ -37,12 +37,13 @@ interface HybridDetectionResult {
 }
 
 const STREAM_LABELS: Record<string, { title: string; subtitle: string }> = {
-  enf: { title: "Pillar 1 · ENF Stream", subtitle: "27-feature distributional, derivative & phase coherence" },
-  hf_residual: { title: "Pillar 2 · HF Residual", subtitle: "Anti-spectral-bias (>4 kHz) & LF/HF JS divergence" },
-  ssl_speech: { title: "Pillar 3 · SSL / Spectro-Temporal", subtitle: "Log-mel modulation & vocoder artifact cues" },
-  prosodic: { title: "Pillar 4 · Biological / Prosodic", subtitle: "Jitter, shimmer, HNR & formant dynamics" },
+  enf: { title: "Pillar 1 · ENF stream", subtitle: "27-feature distributional, derivative & phase coherence" },
+  hf_residual: { title: "Pillar 2 · HF residual", subtitle: "Anti-spectral-bias (>4 kHz) & LF/HF JS divergence" },
+  ssl_speech: { title: "Pillar 3 · SSL / spectro-temporal", subtitle: "Log-mel modulation & vocoder artifact cues" },
+  prosodic: { title: "Pillar 4 · Biological / prosodic", subtitle: "Jitter, shimmer, HNR & formant dynamics" },
 };
 
+// Status meaning comes from the shared tokens: ok, warn, bad, slate (info).
 const ASSESSMENT_STYLE: Record<HybridAssessment, string> = {
   LOW_SYNTHETIC_RISK: "border-ok bg-ok-soft text-ok",
   ELEVATED_SYNTHETIC_RISK: "border-warn bg-warn-soft text-warn",
@@ -50,7 +51,15 @@ const ASSESSMENT_STYLE: Record<HybridAssessment, string> = {
   INCONCLUSIVE: "border-info bg-info-soft text-info",
 };
 
+const ASSESSMENT_KEY = {
+  LOW_SYNTHETIC_RISK: "hybrid.assessment.LOW",
+  ELEVATED_SYNTHETIC_RISK: "hybrid.assessment.ELEVATED",
+  HIGH_SYNTHETIC_RISK: "hybrid.assessment.HIGH",
+  INCONCLUSIVE: "hybrid.assessment.INCONCLUSIVE",
+} as const;
+
 export function HybridDetectionPanel(): JSX.Element {
+  const { t } = useT();
   const [file, setFile] = useState<File | null>(null);
   const [referenceAvailable, setReferenceAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -73,7 +82,7 @@ export function HybridDetectionPanel(): JSX.Element {
       const data = (await res.json()) as HybridDetectionResult;
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Hybrid analysis failed");
+      setError(err instanceof Error ? err.message : t("hybrid.failed"));
     } finally {
       setLoading(false);
     }
@@ -81,24 +90,23 @@ export function HybridDetectionPanel(): JSX.Element {
 
   return (
     <Card
-      title="4-Pillar Hybrid Detection & Evidence Fusion (Advisory)"
+      title={t("hybrid.title")}
       accent="info"
       right={
         result ? (
           <span
-            className={clsx(
-              "rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold",
-              ASSESSMENT_STYLE[result.assessment],
-            )}
+            className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${ASSESSMENT_STYLE[result.assessment]}`}
           >
-            {result.assessment}
+            {t(ASSESSMENT_KEY[result.assessment])}
           </span>
         ) : undefined
       }
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
+          <label className="sr-only" htmlFor="hybrid-file">{t("hybrid.file")}</label>
           <input
+            id="hybrid-file"
             type="file"
             accept=".wav,.flac,audio/*"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -111,7 +119,7 @@ export function HybridDetectionPanel(): JSX.Element {
               onChange={(e) => setReferenceAvailable(e.target.checked)}
               className="h-4 w-4 accent-accent focus-ring"
             />
-            Grid reference available
+            {t("hybrid.reference")}
           </label>
           <button
             type="button"
@@ -119,7 +127,7 @@ export function HybridDetectionPanel(): JSX.Element {
             onClick={() => void handleAnalyze()}
             className="min-h-[40px] rounded border border-accent bg-accent px-4 text-sm font-semibold text-bg transition-colors hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {loading ? "Analyzing 4 Pillars..." : "Run 4-Pillar Analysis"}
+            {loading ? t("hybrid.running") : t("hybrid.run")}
           </button>
         </div>
 
@@ -132,21 +140,21 @@ export function HybridDetectionPanel(): JSX.Element {
         {result && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="border border-border p-3">
-                <div className="text-xs font-medium text-muted">Fused Risk Score</div>
-                <div className="mt-1 font-mono text-lg font-semibold">
+              <div className="rounded border border-border bg-panel-2 p-3">
+                <div className="text-xs text-muted">{t("hybrid.fused")}</div>
+                <div className="mt-1 font-mono text-lg font-semibold text-text">
                   {result.fused_score !== null ? `${(result.fused_score * 100).toFixed(1)}%` : "—"}
                 </div>
               </div>
-              <div className="border border-border p-3">
-                <div className="text-xs font-medium text-muted">Calibrated Confidence</div>
-                <div className="mt-1 font-mono text-lg font-semibold">
+              <div className="rounded border border-border bg-panel-2 p-3">
+                <div className="text-xs text-muted">{t("hybrid.confidence")}</div>
+                <div className="mt-1 font-mono text-lg font-semibold text-text">
                   {(result.confidence * 100).toFixed(1)}%
                 </div>
               </div>
-              <div className="border border-border p-3">
-                <div className="text-xs font-medium text-muted">Stream Agreement</div>
-                <div className="mt-1 font-mono text-lg font-semibold">
+              <div className="rounded border border-border bg-panel-2 p-3">
+                <div className="text-xs text-muted">{t("hybrid.agreement")}</div>
+                <div className="mt-1 font-mono text-lg font-semibold text-text">
                   {(result.inter_stream_agreement * 100).toFixed(1)}%
                 </div>
               </div>
@@ -154,7 +162,7 @@ export function HybridDetectionPanel(): JSX.Element {
 
             {result.inconclusive_reasons.length > 0 && (
               <div className="border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
-                <span className="font-semibold">Inconclusive / Abstention Reasons:</span>{" "}
+                <span className="font-semibold">{t("hybrid.inconclusive")}:</span>{" "}
                 {result.inconclusive_reasons.join(" ")}
               </div>
             )}
@@ -164,26 +172,23 @@ export function HybridDetectionPanel(): JSX.Element {
                 const meta = STREAM_LABELS[s.stream_name] ?? { title: s.stream_name, subtitle: "" };
                 const weight = result.stream_weights[s.stream_name];
                 return (
-                  <div key={s.stream_name} className="space-y-2 border border-border p-3">
+                  <Card key={s.stream_name} bare className="!p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-sm font-semibold text-text">{meta.title}</div>
                         <div className="text-xs text-muted">{meta.subtitle}</div>
                       </div>
                       <span
-                        className={clsx(
-                          "rounded-full px-2 py-0.5 font-mono text-xs",
-                          s.applicable
-                            ? "bg-accent-soft text-accent"
-                            : "bg-info-soft text-info",
-                        )}
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                          s.applicable ? "bg-accent-soft text-accent" : "bg-info-soft text-info"
+                        }`}
                       >
-                        {s.applicable ? "Active" : "Abstained"}
+                        {s.applicable ? t("hybrid.active") : t("hybrid.abstained")}
                       </span>
                     </div>
 
                     {s.applicable && s.score !== null ? (
-                      <>
+                      <div className="mt-2 space-y-2">
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-2">
                           <div
                             className="h-full bg-accent transition-all"
@@ -191,30 +196,32 @@ export function HybridDetectionPanel(): JSX.Element {
                           />
                         </div>
                         <div className="flex justify-between font-mono text-xs text-muted">
-                          <span>Score: {(s.score * 100).toFixed(1)}%</span>
-                          <span>Conf: {(s.confidence * 100).toFixed(0)}%</span>
-                          <span>Weight: {weight !== undefined ? `${(weight * 100).toFixed(0)}%` : "—"}</span>
+                          <span>{t("hybrid.score")}: {(s.score * 100).toFixed(1)}%</span>
+                          <span>{t("hybrid.conf")}: {(s.confidence * 100).toFixed(0)}%</span>
+                          <span>
+                            {t("hybrid.weight")}: {weight !== undefined ? `${(weight * 100).toFixed(0)}%` : "—"}
+                          </span>
                         </div>
-                      </>
+                      </div>
                     ) : (
-                      <div className="text-xs text-muted">
-                        {s.abstention_reason ?? "Stream abstained."}
+                      <div className="mt-2 text-xs text-muted">
+                        {s.abstention_reason ?? t("hybrid.abstainedFallback")}
                       </div>
                     )}
 
                     {s.explanations.length > 0 && (
-                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-muted">
+                      <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-muted">
                         {s.explanations.map((ex, i) => (
                           <li key={i}>{ex}</li>
                         ))}
                       </ul>
                     )}
-                  </div>
+                  </Card>
                 );
               })}
             </div>
 
-            <p className="text-xs leading-relaxed text-muted">{result.disclaimer}</p>
+            <p className="text-[13px] leading-relaxed text-muted">{result.disclaimer}</p>
           </div>
         )}
       </div>

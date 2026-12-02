@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useT, type TKey } from "@/lib/i18n";
 
 type Group = "start" | "investigate" | "records" | "reference";
-type NavItem = { href: string; key: TKey; group: Group; num?: string; icon: JSX.Element };
+type NavItem = { href: string; key: TKey; group: Group; num?: string; tag?: TKey; icon: JSX.Element };
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const svg = (children: JSX.Element): JSX.Element => (
@@ -23,6 +23,8 @@ const NAV: NavItem[] = [
   { href: "/evidence", key: "nav.evidence", group: "records", icon: svg(<><rect x="3" y="3" width="14" height="14" rx="1.6" /><path d="M6.5 7h7M6.5 10h7M6.5 13h4" /></>) },
   { href: "/reports", key: "nav.reports", group: "records", icon: svg(<><rect x="4" y="2.5" width="12" height="15" rx="1.6" /><path d="M7 7h6M7 10.5h6M7 14h3.5" /></>) },
   { href: "/live", key: "nav.live", group: "reference", icon: svg(<path d="M2 11h3l2-6 3 11 2.5-8 1.8 3H18" />) },
+  // Advisory only: tagged so it is never read as another investigation step.
+  { href: "/experimental", key: "nav.experimental", group: "reference", tag: "experimental.tag", icon: svg(<><circle cx="10" cy="10" r="6.5" /><path d="M10 6.5v4l2.5 1.5" /></>) },
 ];
 
 const GROUPS: Array<{ id: Group; label: TKey }> = [
@@ -71,7 +73,12 @@ export function Sidebar({ onNavigate, className }: {
                         </span>
                       )}
                       <span aria-hidden>{item.icon}</span>
-                      {t(item.key)}
+                      <span className="flex-1">{t(item.key)}</span>
+                      {item.tag && (
+                        <span className="rounded-full bg-info-soft px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-info">
+                          {t(item.tag)}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
