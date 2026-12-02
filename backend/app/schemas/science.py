@@ -316,3 +316,41 @@ class JobStatus(_M):
     message: Optional[str] = None
     final_status: Optional[Status] = None
     updated_utc: Optional[datetime] = None
+
+
+# --------------------------------------------------------------------------- hybrid 4-pillar detection (ADDITIVE)
+HybridAssessment = Literal[
+    "LOW_SYNTHETIC_RISK",
+    "ELEVATED_SYNTHETIC_RISK",
+    "HIGH_SYNTHETIC_RISK",
+    "INCONCLUSIVE",
+]
+
+
+class StreamEvidenceModel(_M):
+    stream_name: str
+    applicable: bool
+    score: Optional[float] = None
+    confidence: float
+    weight_hint: float = 1.0
+    abstention_reason: Optional[str] = None
+    features: dict[str, Optional[float]] = Field(default_factory=dict)
+    explanations: list[str] = Field(default_factory=list)
+
+
+class HybridDetectionResult(_M):
+    evidence_id: Optional[str] = None
+    assessment: HybridAssessment
+    fused_score: Optional[float] = None
+    confidence: float
+    inter_stream_agreement: float
+    active_streams: list[str] = Field(default_factory=list)
+    abstained_streams: list[str] = Field(default_factory=list)
+    stream_weights: dict[str, float] = Field(default_factory=dict)
+    inconclusive_reasons: list[str] = Field(default_factory=list)
+    streams: list[StreamEvidenceModel] = Field(default_factory=list)
+    advisory_only: bool = True
+    disclaimer: str = (
+        "Experimental multi-stream advisory assessment. Never replaces deterministic ENF "
+        "timestamp verification or constitutes court-certified proof."
+    )
