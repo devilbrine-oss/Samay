@@ -1,77 +1,95 @@
 "use client";
-import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { useT, setLang } from "@/lib/i18n";
-import { readRecentIds } from "@/lib/useAnalysis";
+import { useT } from "@/lib/i18n";
+import { CaseMenu } from "@/components/CaseMenu";
+import { LangToggle } from "@/components/LangToggle";
+import type { FinalResult } from "@/lib/schemas";
 
-export function TopBar({ onToggleSidebar, analysisId, onSelectAnalysis }: {
-  onToggleSidebar: () => void;
+function BrandMark(): JSX.Element {
+  return (
+    <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded border border-border bg-panel-2 text-accent">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 12h2.6l1.9-6.4L9.4 16l2.3-9 1.7 5H18" />
+      </svg>
+    </span>
+  );
+}
+
+export function Brand(): JSX.Element {
+  const { t } = useT();
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <BrandMark />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="flex items-baseline gap-2">
+          <span className="text-base font-semibold text-text">{t("app.title")}</span>
+          <span className="text-xs text-muted">{t("app.wordmarkNe")}</span>
+        </span>
+        <span className="truncate text-xs text-muted">{t("app.subtitle")}</span>
+      </span>
+    </div>
+  );
+}
+
+export function TopBar({
+  navOpen,
+  onToggleNav,
+  navButtonRef,
+  analysisId,
+  currentFinal,
+  onSelectAnalysis,
+  onOpenGlossary,
+}: {
+  navOpen: boolean;
+  onToggleNav: () => void;
+  navButtonRef?: React.Ref<HTMLButtonElement>;
   analysisId: string | null;
+  currentFinal: FinalResult | null;
   onSelectAnalysis: (id: string) => void;
+  onOpenGlossary: () => void;
 }): JSX.Element {
-  const { t, lang } = useT();
-  const [ids, setIds] = useState<string[]>([]);
-  useEffect(() => setIds(readRecentIds()), [analysisId]);
+  const { t } = useT();
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-panel px-4">
       <button
+        ref={navButtonRef}
         type="button"
-        onClick={onToggleSidebar}
-        aria-label="Toggle navigation"
-        className="grid h-10 w-10 place-items-center rounded border border-input text-muted transition-colors hover:text-text focus-ring lg:hidden"
+        onClick={onToggleNav}
+        aria-expanded={navOpen}
+        aria-label={navOpen ? t("nav.close") : t("nav.open")}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded border border-input text-text hover:border-accent focus-ring lg:hidden"
       >
-        ☰
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          {navOpen
+            ? <path d="M5 5l10 10M15 5 5 15" />
+            : <path d="M3 6h14M3 10h14M3 14h14" />}
+        </svg>
       </button>
 
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="grid h-9 w-9 place-items-center rounded border border-border bg-panel-2 text-accent">
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M2 12h2.6l1.9-6.4L9.4 16l2.3-9 1.7 5H18" />
-          </svg>
-        </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-base font-semibold text-text">{t("app.title")}</span>
-          <span className="hidden text-xs text-muted sm:block">{t("app.subtitle")}</span>
-        </span>
-      </div>
+      <Brand />
 
-      <span className="ml-1 hidden items-center gap-1.5 rounded-full border border-info bg-info-soft px-3 py-1 text-xs font-semibold text-info md:inline-flex">
-        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-info" />
+      <span className="ml-1 hidden items-center gap-1.5 rounded-full border border-ok bg-ok-soft px-3 py-1 text-xs font-semibold text-ok sm:inline-flex">
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />
         {t("common.localOffline")}
       </span>
 
       <div className="ml-auto flex items-center gap-2">
-        <label className="sr-only" htmlFor="analysis-select">Active analysis</label>
-        <input
-          id="analysis-select"
-          list="recent-analyses"
-          value={analysisId ?? ""}
-          onChange={(e) => onSelectAnalysis(e.target.value)}
-          placeholder="AN-…"
-          spellCheck={false}
-          className="hidden h-10 w-44 rounded border border-input bg-panel px-2.5 font-mono text-xs text-text placeholder:text-muted focus-ring sm:block"
-        />
-        <datalist id="recent-analyses">
-          {ids.map((id) => <option key={id} value={id} />)}
-        </datalist>
-
-        <div role="group" aria-label="Language" className="flex overflow-hidden rounded border border-input text-xs">
-          {(["en", "ne"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => setLang(l)}
-              aria-pressed={lang === l}
-              className={clsx(
-                "min-h-[40px] px-3 font-semibold transition-colors focus-ring",
-                lang === l ? "bg-accent text-bg" : "text-muted hover:text-text",
-              )}
-            >
-              {l === "en" ? "EN" : "नेपाली"}
-            </button>
-          ))}
+        <div className="hidden lg:block">
+          <CaseMenu analysisId={analysisId} current={currentFinal} onSelect={onSelectAnalysis} />
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenGlossary}
+          aria-label={t("glossary.open")}
+          aria-haspopup="dialog"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-input font-semibold text-muted hover:border-accent hover:text-text focus-ring"
+        >
+          ?
+        </button>
+
+        <LangToggle className={clsx("shrink-0")} />
       </div>
     </header>
   );
