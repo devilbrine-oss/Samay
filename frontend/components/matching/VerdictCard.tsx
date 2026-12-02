@@ -120,14 +120,14 @@ export function VerdictCard({
           <div className="rounded border border-border bg-panel-2 p-3">
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted">{t("matching.strength")}</span>
-              <InfoTip label={t("matching.strength")}>{t("matching.strength.tip")}</InfoTip>
+              <InfoTip label={t("matching.strength")} glossary="correlation">{t("matching.strength.tip")}</InfoTip>
             </div>
             <div className="mt-1 font-mono text-xl tabular-nums text-text">ρ {fmtNullable(rho, 4)}</div>
           </div>
           <div className="rounded border border-border bg-panel-2 p-3">
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted">{t("matching.chance")}</span>
-              <InfoTip label={t("matching.chance")}>{t("matching.chance.tip")}</InfoTip>
+              <InfoTip label={t("matching.chance")} glossary="pValue">{t("matching.chance.tip")}</InfoTip>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-mono text-xl tabular-nums text-text">

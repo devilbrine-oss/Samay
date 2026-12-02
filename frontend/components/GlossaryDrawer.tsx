@@ -2,30 +2,39 @@
 import { useEffect, useRef } from "react";
 import { useT, type TKey } from "@/lib/i18n";
 
-const TERMS: Array<{ term: TKey; body: TKey }> = [
-  { term: "glossary.enf.term", body: "glossary.enf.body" },
-  { term: "glossary.candidate.term", body: "glossary.candidate.body" },
-  { term: "glossary.uncertainty.term", body: "glossary.uncertainty.body" },
-  { term: "glossary.qualityGate.term", body: "glossary.qualityGate.body" },
-  { term: "glossary.inconclusive.term", body: "glossary.inconclusive.body" },
-  { term: "glossary.editIndicators.term", body: "glossary.editIndicators.body" },
-  { term: "glossary.dataKinds.term", body: "glossary.dataKinds.body" },
-  { term: "glossary.hash.term", body: "glossary.hash.body" },
+const TERMS: Array<{ id: string; term: TKey; body: TKey }> = [
+  { id: "enf", term: "glossary.enf.term", body: "glossary.enf.body" },
+  { id: "referenceTrace", term: "glossary.referenceTrace.term", body: "glossary.referenceTrace.body" },
+  { id: "qualityGate", term: "glossary.qualityGate.term", body: "glossary.qualityGate.body" },
+  { id: "correlation", term: "glossary.correlation.term", body: "glossary.correlation.body" },
+  { id: "pValue", term: "glossary.pValue.term", body: "glossary.pValue.body" },
+  { id: "candidate", term: "glossary.candidate.term", body: "glossary.candidate.body" },
+  { id: "uncertainty", term: "glossary.uncertainty.term", body: "glossary.uncertainty.body" },
+  { id: "editIndicators", term: "glossary.editIndicators.term", body: "glossary.editIndicators.body" },
+  { id: "inconclusive", term: "glossary.inconclusive.term", body: "glossary.inconclusive.body" },
+  { id: "dataKinds", term: "glossary.dataKinds.term", body: "glossary.dataKinds.body" },
+  { id: "hash", term: "glossary.hash.term", body: "glossary.hash.body" },
 ];
 
-export function GlossaryDrawer({ open, onClose }: { open: boolean; onClose: () => void }): JSX.Element | null {
+export function GlossaryDrawer({ open, focusTerm = null, onClose }: {
+  open: boolean;
+  focusTerm?: string | null;
+  onClose: () => void;
+}): JSX.Element | null {
   const { t } = useT();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (!open) return;
     headingRef.current?.focus();
+    const target = focusTerm ? document.getElementById(`glossary-${focusTerm}`) : null;
+    target?.scrollIntoView({ block: "center" });
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, focusTerm]);
 
   if (!open) return null;
 
@@ -62,8 +71,8 @@ export function GlossaryDrawer({ open, onClose }: { open: boolean; onClose: () =
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("glossary.intro")}</p>
 
         <dl className="mt-4 space-y-4">
-          {TERMS.map(({ term, body }) => (
-            <div key={term}>
+          {TERMS.map(({ id, term, body }) => (
+            <div key={term} id={`glossary-${id}`}>
               <dt className="text-sm font-semibold text-text">{t(term)}</dt>
               <dd className="mt-1 text-sm leading-relaxed text-muted">{t(body)}</dd>
             </div>

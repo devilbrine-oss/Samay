@@ -370,6 +370,42 @@ const en = {
   "matching.section.context": "Search context",
   "matching.nullMethod": "Null method",
   "matching.offset": "Claim → candidate offset",
+  "common.retry": "Try again",
+  "common.technicalDetails": "Technical details",
+  "errors.title": "That did not work",
+  "errors.offline": "Cannot reach the SAMAY backend. Check that it is running.",
+  "errors.consent": "Tick the consent box to upload this recording.",
+  "errors.decode":
+    "This file could not be read as audio. It may be damaged or cut short. Try exporting it again as WAV or FLAC.",
+  "errors.invalid": "Some details are missing or not valid. Check the highlighted fields.",
+  "errors.path": "That path is outside the data folder. Choose a reference from the list.",
+  "errors.tooLarge": "This file is too large to upload.",
+  "errors.timeout": "The device did not respond in time. Check the cable and port, then try again.",
+  "errors.sessionActive":
+    "A reference session is already running. Stop it before starting another.",
+  "errors.noSession": "Nothing is running right now. You can start a session instead.",
+  "errors.reportNotReady":
+    "The report is not ready yet. Generate it, or wait for the examination to finish.",
+  "errors.internal":
+    "Something went wrong inside the analysis engine. The run was stopped safely. Try again.",
+  "empty.noCase": "Choose or start a case",
+  "empty.noCase.body": "Pick a case from the menu, or record and examine a new one.",
+  "empty.noExtraction": "Run an examination first",
+  "empty.noExtraction.body": "Extraction appears once an examination has been run.",
+  "empty.noMatchGate": "The quality gate stopped this before the search",
+  "empty.noMatchGate.body":
+    "No reference search is run when the hum is not usable. The reason is on the extraction page.",
+  "empty.noMatch": "The reference search has not run yet",
+  "empty.noMatch.body": "Matching appears once the reference search has run.",
+  "empty.noEditsGate": "The quality gate stopped this before the edit review",
+  "empty.noEditsGate.body": "No edit review is run when the hum is not usable. The reason is on the extraction page.",
+  "empty.noEdits": "The edit review has not run yet",
+  "empty.noEdits.body": "Edit indicators appear after the reference search and review stages.",
+  "empty.noEvidence": "No recordings have been uploaded yet",
+  "empty.noEvidence.body": "Upload a recording on the examine page to start.",
+  "empty.goExamine": "Go to examine",
+  "empty.goExtraction": "See the extraction",
+  "examine.waveform": "Waveform",
   "glossary.title": "Glossary",
   "glossary.open": "Open glossary",
   "glossary.close": "Close glossary",
@@ -377,28 +413,35 @@ const en = {
     "Plain-language definitions. A candidate interval is for expert review, never proof.",
   "glossary.enf.term": "ENF",
   "glossary.enf.body":
-    "Electrical network frequency: the small, continuous variation of the 50 Hz mains hum captured in a recording.",
-  "glossary.candidate.term": "Candidate interval",
-  "glossary.candidate.body":
-    "A time interval the recording's ENF is consistent with. Always reported together with its uncertainty.",
-  "glossary.uncertainty.term": "Uncertainty",
-  "glossary.uncertainty.body":
-    "The width around the candidate interval. Timestamp uncertainty is not yet calibrated against a trusted reference.",
+    "tiny variations in mains frequency (nominally 50 Hz) that leak into recordings made near electrical equipment.",
+  "glossary.referenceTrace.term": "Reference trace",
+  "glossary.referenceTrace.body": "a timestamped record of the grid's frequency, used for comparison.",
   "glossary.qualityGate.term": "Quality gate",
   "glossary.qualityGate.body":
-    "The check for enough usable ENF before matching. Failing it is a valid outcome, not an error.",
-  "glossary.inconclusive.term": "Inconclusive",
-  "glossary.inconclusive.body":
-    "Not enough evidence to decide either way. An expected result of this console.",
-  "glossary.editIndicators.term": "Edit indicators",
+    "a check that the hum is strong and consistent enough to analyse. If it fails, no search is run.",
+  "glossary.correlation.term": "Correlation (ρ)",
+  "glossary.correlation.body":
+    "how closely the recording's hum pattern follows the reference at a given time offset.",
+  "glossary.pValue.term": "Empirical p-value",
+  "glossary.pValue.body": "how often unrelated hum would score at least this well in the null test.",
+  "glossary.candidate.term": "Candidate interval",
+  "glossary.candidate.body":
+    "the time window in the reference where the recording fits best, a lead for expert review.",
+  "glossary.uncertainty.term": "Uncertainty",
+  "glossary.uncertainty.body": "the margin around the candidate time. It is currently uncalibrated.",
+  "glossary.editIndicators.term": "Edit indicator",
   "glossary.editIndicators.body":
-    "Candidate discontinuities a person must review. They are indicators, not a finding.",
+    "a suspicious discontinuity in the hum, not proof of deliberate editing.",
+  "glossary.inconclusive.term": "INCONCLUSIVE",
+  "glossary.inconclusive.body":
+    "the evidence does not support a confident answer. This is a valid, expected result.",
   "glossary.dataKinds.term": "Measured, synthetic, placeholder",
   "glossary.dataKinds.body":
     "Where data came from. Synthetic and placeholder data are always labelled wherever they appear.",
   "glossary.hash.term": "Hash",
   "glossary.hash.body":
     "A digest of the file's bytes. It shows the bytes match a recorded digest, not when or how the recording was made.",
+
 } as const;
 
 export type TKey = keyof typeof en;
@@ -773,6 +816,43 @@ const ne: Record<TKey, string> = {
   "matching.section.context": "Search context",
   "matching.nullMethod": "Null method",
   "matching.offset": "Claim → candidate offset",
+  // TODO(ne): error and empty-state copy is a temporary English copy.
+  "common.retry": "फेरि प्रयास",
+  "common.technicalDetails": "प्राविधिक विवरण",
+  "errors.title": "That did not work",
+  "errors.offline": "Cannot reach the SAMAY backend. Check that it is running.",
+  "errors.consent": "Tick the consent box to upload this recording.",
+  "errors.decode":
+    "This file could not be read as audio. It may be damaged or cut short. Try exporting it again as WAV or FLAC.",
+  "errors.invalid": "Some details are missing or not valid. Check the highlighted fields.",
+  "errors.path": "That path is outside the data folder. Choose a reference from the list.",
+  "errors.tooLarge": "This file is too large to upload.",
+  "errors.timeout": "The device did not respond in time. Check the cable and port, then try again.",
+  "errors.sessionActive":
+    "A reference session is already running. Stop it before starting another.",
+  "errors.noSession": "Nothing is running right now. You can start a session instead.",
+  "errors.reportNotReady":
+    "The report is not ready yet. Generate it, or wait for the examination to finish.",
+  "errors.internal":
+    "Something went wrong inside the analysis engine. The run was stopped safely. Try again.",
+  "empty.noCase": "Choose or start a case",
+  "empty.noCase.body": "Pick a case from the menu, or record and examine a new one.",
+  "empty.noExtraction": "Run an examination first",
+  "empty.noExtraction.body": "Extraction appears once an examination has been run.",
+  "empty.noMatchGate": "The quality gate stopped this before the search",
+  "empty.noMatchGate.body":
+    "No reference search is run when the hum is not usable. The reason is on the extraction page.",
+  "empty.noMatch": "The reference search has not run yet",
+  "empty.noMatch.body": "Matching appears once the reference search has run.",
+  "empty.noEditsGate": "The quality gate stopped this before the edit review",
+  "empty.noEditsGate.body": "No edit review is run when the hum is not usable. The reason is on the extraction page.",
+  "empty.noEdits": "The edit review has not run yet",
+  "empty.noEdits.body": "Edit indicators appear after the reference search and review stages.",
+  "empty.noEvidence": "No recordings have been uploaded yet",
+  "empty.noEvidence.body": "Upload a recording on the examine page to start.",
+  "empty.goExamine": "Go to examine",
+  "empty.goExtraction": "See the extraction",
+  "examine.waveform": "वेभफर्म",
   "glossary.title": "शब्दावली",
   "glossary.open": "शब्दावली खोल्नुहोस्",
   "glossary.close": "शब्दावली बन्द गर्नुहोस्",
@@ -780,24 +860,31 @@ const ne: Record<TKey, string> = {
   // Section 2 shell rebuild. They need a native-speaker translation.
   "glossary.intro":
     "Plain-language definitions. A candidate interval is for expert review, never proof.",
+  // TODO(ne): glossary definitions are a temporary English copy.
   "glossary.enf.term": "ENF",
   "glossary.enf.body":
-    "Electrical network frequency: the small, continuous variation of the 50 Hz mains hum captured in a recording.",
-  "glossary.candidate.term": "Candidate interval",
-  "glossary.candidate.body":
-    "A time interval the recording's ENF is consistent with. Always reported together with its uncertainty.",
-  "glossary.uncertainty.term": "Uncertainty",
-  "glossary.uncertainty.body":
-    "The width around the candidate interval. Timestamp uncertainty is not yet calibrated against a trusted reference.",
+    "tiny variations in mains frequency (nominally 50 Hz) that leak into recordings made near electrical equipment.",
+  "glossary.referenceTrace.term": "Reference trace",
+  "glossary.referenceTrace.body": "a timestamped record of the grid's frequency, used for comparison.",
   "glossary.qualityGate.term": "Quality gate",
   "glossary.qualityGate.body":
-    "The check for enough usable ENF before matching. Failing it is a valid outcome, not an error.",
-  "glossary.inconclusive.term": "Inconclusive",
-  "glossary.inconclusive.body":
-    "Not enough evidence to decide either way. An expected result of this console.",
-  "glossary.editIndicators.term": "Edit indicators",
+    "a check that the hum is strong and consistent enough to analyse. If it fails, no search is run.",
+  "glossary.correlation.term": "Correlation (ρ)",
+  "glossary.correlation.body":
+    "how closely the recording's hum pattern follows the reference at a given time offset.",
+  "glossary.pValue.term": "Empirical p-value",
+  "glossary.pValue.body": "how often unrelated hum would score at least this well in the null test.",
+  "glossary.candidate.term": "Candidate interval",
+  "glossary.candidate.body":
+    "the time window in the reference where the recording fits best, a lead for expert review.",
+  "glossary.uncertainty.term": "Uncertainty",
+  "glossary.uncertainty.body": "the margin around the candidate time. It is currently uncalibrated.",
+  "glossary.editIndicators.term": "Edit indicator",
   "glossary.editIndicators.body":
-    "Candidate discontinuities a person must review. They are indicators, not a finding.",
+    "a suspicious discontinuity in the hum, not proof of deliberate editing.",
+  "glossary.inconclusive.term": "INCONCLUSIVE",
+  "glossary.inconclusive.body":
+    "the evidence does not support a confident answer. This is a valid, expected result.",
   "glossary.dataKinds.term": "Measured, synthetic, placeholder",
   "glossary.dataKinds.body":
     "Where data came from. Synthetic and placeholder data are always labelled wherever they appear.",

@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import type WaveSurfer from "wavesurfer.js";
 import { Card } from "@/components/Card";
 import { fmtDuration } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import { VIZ } from "@/lib/viz";
 
 export function WaveformPlayer({ src }: { src: string }): JSX.Element {
+  const { t } = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WaveSurfer | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -52,7 +54,7 @@ export function WaveformPlayer({ src }: { src: string }): JSX.Element {
   }, [zoom]);
 
   return (
-    <Card title="Waveform">
+    <Card title={t("examine.waveform")}>
       <div ref={containerRef} className="w-full" data-testid="waveform" />
       {error && <div role="alert" className="mt-2 text-xs text-bad">{error}</div>}
       <div className="mt-3 flex items-center gap-3">

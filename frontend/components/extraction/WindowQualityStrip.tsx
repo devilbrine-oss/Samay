@@ -62,7 +62,7 @@ export function WindowQualityStrip({ trace }: { trace: TraceModel }): JSX.Elemen
           {t("extract.strip.strong")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <InfoTip label={t("extract.strip.tipLabel")}>{t("extract.strip.tip")}</InfoTip>
+          <InfoTip label={t("extract.strip.tipLabel")} glossary="qualityGate">{t("extract.strip.tip")}</InfoTip>
         </span>
       </div>
     </Card>

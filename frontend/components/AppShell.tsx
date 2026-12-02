@@ -18,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   const { t } = useT();
   const [navOpen, setNavOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [glossaryTerm, setGlossaryTerm] = useState<string | null>(null);
   const { analysisId, setAnalysisId, final, quality, extraction, match, edits } = useAnalysis();
   const navButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -25,6 +26,17 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   useEffect(() => {
     setNavOpen(false);
   }, [pathname]);
+
+  // InfoTips can ask for one glossary entry instead of a tooltip alone.
+  useEffect(() => {
+    const onOpen = (e: Event): void => {
+      const term = (e as CustomEvent<string | null>).detail ?? null;
+      setGlossaryTerm(term);
+      setGlossaryOpen(true);
+    };
+    window.addEventListener("samay-glossary", onOpen);
+    return () => window.removeEventListener("samay-glossary", onOpen);
+  }, []);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -123,7 +135,11 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         </div>
       </div>
 
-      <GlossaryDrawer open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
+      <GlossaryDrawer
+        open={glossaryOpen}
+        focusTerm={glossaryTerm}
+        onClose={() => { setGlossaryOpen(false); setGlossaryTerm(null); }}
+      />
     </div>
   );
 }
