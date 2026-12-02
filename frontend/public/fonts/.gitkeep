@@ -1,0 +1,2 @@
+Font files for the SAMAY console are served from this folder and bundled with the app.
+No font is ever fetched from the network at runtime.
