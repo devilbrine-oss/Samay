@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getReferenceTrace, tryGet } from "@/lib/api";
-import type { ReferenceResult } from "@/lib/schemas";
+import type { ReferenceLatest, ReferenceResult } from "@/lib/schemas";
 import { useT } from "@/lib/i18n";
 import { fmtHz, fmtNullable, fmtPpm } from "@/lib/format";
 import { VIZ, alpha } from "@/lib/viz";
@@ -12,9 +12,28 @@ import { PlaceholderBanner } from "@/components/PlaceholderBanner";
 import { DeviceCard } from "@/components/live/DeviceCard";
 import { SkeletonCard } from "@/components/Skeleton";
 
+function lastValue(values: readonly (number | null)[]): number | null {
+  for (let i = values.length - 1; i >= 0; i -= 1) {
+    const v = values[i];
+    if (v !== null) return v;
+  }
+  return null;
+}
+
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string }): JSX.Element {
+  return (
+    <div className="rounded border border-border bg-panel-2 px-3 py-2">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-0.5 font-mono text-lg tabular-nums text-text">{value}</div>
+      {sub && <div className="font-mono text-xs text-muted">{sub}</div>}
+    </div>
+  );
+}
+
 export default function LivePage(): JSX.Element {
   const { t } = useT();
   const [ref, setRef] = useState<ReferenceResult | null>(null);
+  const [latest, setLatest] = useState<ReferenceLatest | null>(null);
   const [deviation, setDeviation] = useState(false);
   const [paused, setPaused] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,6 +76,7 @@ export default function LivePage(): JSX.Element {
         return f === null || b === null || b === undefined ? null : (f - b) * 1000;
       })
     : [];
+  // Gap shading: the bad colour from the shared palette at low opacity.
   const gapShapes = (ref?.health.gaps ?? []).map((g) => ({
     type: "rect", xref: "x", yref: "paper", x0: g.start_s, x1: g.end_s, y0: 0, y1: 1,
     fillcolor: alpha(VIZ.red, 0.12), line: { width: 0 },
@@ -65,28 +85,74 @@ export default function LivePage(): JSX.Element {
     ? ((ref.health.fs_est_hz - ref.health.fs_nominal_hz) / ref.health.fs_nominal_hz) * 1e6
     : null;
 
+  const reading = latest?.frequency_hz ?? null;
+  const displayHz = reading ?? (ref ? lastValue(ref.trace.freq_hz) : null);
+  const devMhz = displayHz === null ? null : (displayHz - 50) * 1000;
+  const warnings = ref?.health.warnings ?? [];
+
   return (
     <div className="space-y-4">
-      <PlaceholderBanner kind={ref?.data_kind} />
-      <DeviceCard />
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-text">{t("nav.live")}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-text">{t("nav.live")}</h1>
+          <p className="text-sm text-muted">{t("live.subtitle")}</p>
+        </div>
         {ref && <DataKindBadge kind={ref.data_kind} />}
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={deviation} onChange={(e) => setDeviation(e.target.checked)} className="h-4 w-4 accent-accent focus-ring" />
-          {t("live.deviation")}
-        </label>
-        <button type="button" onClick={() => setPaused((p) => !p)} className="min-h-[40px] rounded border border-input px-4 text-sm text-muted hover:text-text focus-ring">
-          {paused ? t("common.resume") : t("common.pause")}
-        </button>
-        <button type="button" onClick={exportJson} disabled={!ref} className="min-h-[40px] rounded border border-accent px-4 text-sm text-accent focus-ring disabled:opacity-40">
-          {t("common.export")}
-        </button>
       </div>
+
+      <PlaceholderBanner kind={ref?.data_kind} />
+
+      <DeviceCard onReading={setLatest} />
+
+      <Card>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div data-testid="hero-reading">
+            <div className="text-xs uppercase tracking-[0.14em] text-muted">{t("live.latest")}</div>
+            <div className="font-mono text-4xl tabular-nums text-text">
+              {displayHz === null ? "—" : `${displayHz.toFixed(4)} Hz`}
+            </div>
+            <div className="font-mono text-sm text-muted">
+              {devMhz === null
+                ? t("live.noReading")
+                : `${t("live.hero.deviation")} ${devMhz >= 0 ? "+" : ""}${devMhz.toFixed(1)} mHz`}
+            </div>
+            {latest && reading === null && latest.note && (
+              <p className="mt-1 text-xs text-muted">{latest.note}</p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label={t("live.chart.mode")} className="inline-flex overflow-hidden rounded border border-input text-sm">
+              <button
+                type="button"
+                aria-pressed={!deviation}
+                onClick={() => setDeviation(false)}
+                className={`min-h-[40px] px-3 transition-colors focus-ring ${!deviation ? "bg-accent font-semibold text-bg" : "text-muted hover:text-text"}`}
+              >
+                {t("live.mode.freq")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={deviation}
+                onClick={() => setDeviation(true)}
+                className={`min-h-[40px] px-3 transition-colors focus-ring ${deviation ? "bg-accent font-semibold text-bg" : "text-muted hover:text-text"}`}
+              >
+                {t("live.mode.dev")}
+              </button>
+            </div>
+            <button type="button" onClick={() => setPaused((p) => !p)} className="min-h-[40px] rounded border border-input px-4 text-sm text-muted hover:text-text focus-ring">
+              {paused ? t("common.resume") : t("common.pause")}
+            </button>
+            <button type="button" onClick={exportJson} disabled={!ref} className="min-h-[40px] rounded border border-accent px-4 text-sm text-accent focus-ring disabled:opacity-40">
+              {t("common.export")}
+            </button>
+          </div>
+        </div>
+      </Card>
 
       {!ref ? <SkeletonCard /> : (
         <>
-          <Card title={deviation ? "Deviation (mHz)" : "Frequency (Hz)"}>
+          <Card title={deviation ? t("live.mode.dev") : t("live.mode.freq")}>
             <PlotlyChart testId="live-trace" height={300}
               data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y, connectgaps: false, line: { color: VIZ.cyan, width: 1.5 } }]}
               layout={{
@@ -94,27 +160,70 @@ export default function LivePage(): JSX.Element {
                 xaxis: { title: "s" }, shapes: gapShapes,
               }}
             />
+            <p className="mt-1 text-xs text-muted">{t("live.gapNote")}</p>
           </Card>
+
           <Card title={t("live.estimatorDiff")}>
             <PlotlyChart testId="live-diff" height={200}
               data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y: diff, connectgaps: false, line: { color: VIZ.blue, width: 1.5 } }]}
               layout={{ yaxis: { title: "mHz" }, xaxis: { title: "s" } }}
             />
           </Card>
+
           <Card title={t("live.health")}>
-            <table className="w-full text-sm">
-              <tbody className="divide-y divide-border">
-                <tr><td className="py-1 text-muted">Blocks</td><td className="text-right font-mono tabular-nums">{ref.health.n_blocks}</td></tr>
-                <tr><td className="py-1 text-muted">Gaps</td><td className="text-right font-mono text-xs">{ref.health.gaps.map((g) => `${g.start_s}–${g.end_s}s`).join(", ") || "—"}</td></tr>
-                <tr><td className="py-1 text-muted">Resets</td><td className="text-right font-mono tabular-nums">{ref.health.resets}</td></tr>
-                <tr><td className="py-1 text-muted">fs nominal / est</td><td className="text-right font-mono tabular-nums">{fmtHz(ref.health.fs_nominal_hz, 2)} / {fmtHz(ref.health.fs_est_hz, 2)} ({fmtPpm(fsDiffPpm)})</td></tr>
-                <tr><td className="py-1 text-muted">{t("live.estimatorDisagreement")}</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.estimator_disagreement_rms_mhz, 1)} mHz</td></tr>
-                <tr><td className="py-1 text-muted">{t("common.precision")}</td><td className="text-right">{ref.precision_claim === "not_validated" ? t("common.notValidated") : t("common.validated")}</td></tr>
-                <tr><td className="py-1 text-muted">Clock uncertainty</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.clock_uncertainty_ms, 0)} ms</td></tr>
-                <tr><td className="py-1 text-muted">Time mapping</td><td className="text-right font-mono text-xs">{ref.health.time_mapping_method ?? "—"}</td></tr>
-                <tr><td className="py-1 text-muted">Clip ratio</td><td className="text-right font-mono tabular-nums">{fmtNullable(ref.health.clip_ratio, 4)}</td></tr>
-              </tbody>
-            </table>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${
+                ref.health.passed ? "border-ok bg-ok-soft text-ok" : "border-warn bg-warn-soft text-warn"
+              }`}>
+                {ref.health.passed ? t("live.health.passed") : t("live.health.failed")}
+              </span>
+              {warnings.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5 text-xs" aria-label={t("live.health.warnings")}>
+                  {warnings.map((w) => (
+                    <li key={w} className="rounded-full border border-warn bg-warn-soft px-2 py-0.5 text-warn">{w}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <Tile label={t("live.health.blocks")} value={String(ref.health.n_blocks)} />
+              <Tile
+                label={t("live.health.gaps")}
+                value={String(ref.health.gaps.length)}
+                sub={ref.health.gaps.length > 0
+                  ? ref.health.gaps.map((g) => `${g.start_s}–${g.end_s}s`).join(", ")
+                  : undefined}
+              />
+              <Tile label={t("live.health.resets")} value={String(ref.health.resets)} />
+              <Tile
+                label={t("live.health.sampling")}
+                value={`${fmtHz(ref.health.fs_nominal_hz, 2)}`}
+                sub={`est ${fmtHz(ref.health.fs_est_hz, 2)} · ${fmtPpm(fsDiffPpm)}`}
+              />
+              <Tile label={t("live.health.clock")} value={`${fmtNullable(ref.health.clock_uncertainty_ms, 0)} ms`} />
+              <Tile label={t("live.health.clip")} value={fmtNullable(ref.health.clip_ratio, 4)} />
+            </div>
+
+            <details className="mt-3">
+              <summary className="min-h-[40px] cursor-pointer select-none py-2 text-sm text-muted focus-ring">
+                {t("live.deviceDetails")}
+              </summary>
+              <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-3">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">{t("live.estimatorDisagreement")}</dt>
+                  <dd className="font-mono tabular-nums">{fmtNullable(ref.health.estimator_disagreement_rms_mhz, 1)} mHz</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">{t("common.precision")}</dt>
+                  <dd>{ref.precision_claim === "not_validated" ? t("common.notValidated") : t("common.validated")}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted">Time mapping</dt>
+                  <dd className="font-mono text-xs">{ref.health.time_mapping_method ?? "—"}</dd>
+                </div>
+              </dl>
+            </details>
           </Card>
         </>
       )}
