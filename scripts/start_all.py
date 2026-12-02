@@ -108,7 +108,8 @@ def main(argv=None) -> int:
             print("[samay] Node 18+ / npm not found: backend only")
         else:
             frontend_log = (logs / "frontend.log").open("w", encoding="utf-8")
-            command = ["npm", "run", "start"] if (FRONTEND / ".next").is_dir() else ["npm", "run", "dev"]
+            npm_cmd = shutil.which("npm") or "npm"
+            command = [npm_cmd, "run", "start"] if (FRONTEND / ".next").is_dir() else [npm_cmd, "run", "dev"]
             children.append(subprocess.Popen(command, cwd=str(FRONTEND),
                                              stdout=frontend_log, stderr=subprocess.STDOUT))
 
