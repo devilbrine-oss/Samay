@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getReferenceTrace, tryGet } from "@/lib/api";
-import type { ReferenceResult } from "@/lib/schemas";
+import { getReferenceLatest, getReferenceTrace, tryGet } from "@/lib/api";
+import type { ReferenceLatest, ReferenceResult } from "@/lib/schemas";
 import { useAnalysis } from "@/lib/useAnalysis";
 import { useRecentCases } from "@/lib/useRecentCases";
 import { useT, type TKey } from "@/lib/i18n";
@@ -49,17 +49,50 @@ export default function OverviewPage(): JSX.Element {
   const { setAnalysisId, final } = useAnalysis();
   const { rows, loading: recentLoading } = useRecentCases(true);
   const [ref, setRef] = useState<ReferenceResult | null>(null);
+  const [liveReading, setLiveReading] = useState<ReferenceLatest | null>(null);
+  const [liveHistory, setLiveHistory] = useState<Array<{ t_s: number; freq_hz: number }>>([]);
+  const liveStartRef = useRef<number | null>(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
     tryGet(() => getReferenceTrace("latest", undefined, undefined, ctrl.signal))
       .then((r) => { if (!ctrl.signal.aborted) setRef(r); })
       .catch(() => undefined);
-    return () => ctrl.abort();
+
+    const pollLatest = (): void => {
+      getReferenceLatest(ctrl.signal)
+        .then((reading) => {
+          if (ctrl.signal.aborted) return;
+          setLiveReading(reading);
+          if (reading.frequency_hz !== null && reading.frequency_hz !== undefined) {
+            const now = Date.now();
+            if (liveStartRef.current === null) liveStartRef.current = now;
+            const t_s = (now - liveStartRef.current) / 1000;
+            const freq_hz = reading.frequency_hz;
+            setLiveHistory((prev) => {
+              const last = prev[prev.length - 1];
+              if (last && Math.abs(t_s - last.t_s) < 0.4) return prev;
+              const next = [...prev, { t_s, freq_hz }];
+              return next.length > 120 ? next.slice(next.length - 120) : next;
+            });
+          }
+        })
+        .catch(() => undefined);
+    };
+
+    pollLatest();
+    const id = window.setInterval(pollLatest, 2000);
+    return () => {
+      ctrl.abort();
+      window.clearInterval(id);
+    };
   }, []);
 
-  const lastFreq = ref?.trace.freq_hz.filter((f): f is number => f !== null).at(-1) ?? null;
-  const refOk = ref?.health.passed === true;
+  const lastFreq =
+    liveReading?.frequency_hz ??
+    ref?.trace.freq_hz.filter((f): f is number => f !== null).at(-1) ??
+    null;
+  const refOk = ref?.health.passed === true || liveReading?.frequency_hz !== null && liveReading?.frequency_hz !== undefined;
 
   const openCase = (id: string, route: "/matching" | "/reports"): void => {
     setAnalysisId(id);
@@ -251,9 +284,28 @@ export default function OverviewPage(): JSX.Element {
 
       <Card
         title={t("home.reference.title")}
-        right={ref ? <DataKindBadge kind={ref.data_kind} /> : undefined}
+        right={
+          ref ? (
+            <DataKindBadge kind={ref.data_kind} />
+          ) : liveReading ? (
+            <DataKindBadge kind={liveReading.data_kind} />
+          ) : undefined
+        }
       >
-        {!ref ? <ChartSkeleton /> : (
+        {!ref && liveHistory.length === 0 ? <ChartSkeleton /> : !ref ? (
+          <PlotlyChart
+            testId="overview-reference"
+            height={200}
+            data={[{
+              type: "scatter", mode: "lines+markers", name: "live f₀ (Hz)",
+              x: liveHistory.map((p) => p.t_s), y: liveHistory.map((p) => p.freq_hz),
+              line: { color: VIZ.cyan, width: 1.8 },
+              marker: { size: 4, color: VIZ.cyan },
+              hovertemplate: "t=%{x:.1f} s<br>f=%{y:.4f} Hz<extra></extra>",
+            }]}
+            layout={{ yaxis: { title: "Hz" }, xaxis: { title: "Elapsed (s)" } }}
+          />
+        ) : (
           <PlotlyChart
             testId="overview-reference"
             height={200}
