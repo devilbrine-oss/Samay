@@ -95,6 +95,7 @@ export function CaseStrip({
                 >
                   <StepGlyph state={step.state} />
                   <span>{t(step.key)}</span>
+                  <span aria-hidden className="text-muted">·</span>
                   <span className="text-xs text-muted">{t(STATE_LABEL[step.state])}</span>
                 </Link>
               </li>
