@@ -153,20 +153,20 @@ export default function LivePage(): JSX.Element {
       {!ref ? <SkeletonCard /> : (
         <>
           <Card title={deviation ? t("live.mode.dev") : t("live.mode.freq")}>
-            <PlotlyChart testId="live-trace" height={300}
-              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y, connectgaps: false, line: { color: VIZ.cyan, width: 1.5 } }]}
+            <PlotlyChart testId="live-trace"
+              data={[{ type: "scatter", mode: "lines", name: "reference", x: ref.trace.t_s, y, connectgaps: false, line: { color: VIZ.cyan, width: 1.5 }, hovertemplate: deviation ? "t=%{x:.1f} s<br>deviation=%{y:.1f} mHz<extra></extra>" : "t=%{x:.1f} s<br>f=%{y:.4f} Hz<extra></extra>" }]}
               layout={{
                 yaxis: deviation ? { title: "mHz" } : { title: "Hz", range: [49.9, 50.1] },
-                xaxis: { title: "s" }, shapes: gapShapes,
+                xaxis: { title: "Time (s)" }, shapes: gapShapes,
               }}
             />
             <p className="mt-1 text-xs text-muted">{t("live.gapNote")}</p>
           </Card>
 
           <Card title={t("live.estimatorDiff")}>
-            <PlotlyChart testId="live-diff" height={200}
-              data={[{ type: "scatter", mode: "lines", x: ref.trace.t_s, y: diff, connectgaps: false, line: { color: VIZ.blue, width: 1.5 } }]}
-              layout={{ yaxis: { title: "mHz" }, xaxis: { title: "s" } }}
+            <PlotlyChart testId="live-diff"
+              data={[{ type: "scatter", mode: "lines", name: "A − B", x: ref.trace.t_s, y: diff, connectgaps: false, line: { color: VIZ.graphite, width: 1.5, dash: "dash" }, hovertemplate: "t=%{x:.1f} s<br>A−B=%{y:.1f} mHz<extra></extra>" }]}
+              layout={{ yaxis: { title: "Estimator difference (mHz)" }, xaxis: { title: "Time (s)" } }}
             />
           </Card>
 

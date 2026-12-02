@@ -132,7 +132,7 @@ export function CusumPlot({
           </span>
         )}
       </div>
-      <PlotlyChart testId="cusum-plot" height={hasPhase ? 460 : 380} data={data} layout={layout} />
+      <PlotlyChart testId="cusum-plot" data={data} layout={layout} />
     </Card>
   );
 }

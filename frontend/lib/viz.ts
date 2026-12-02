@@ -1,34 +1,49 @@
 // Shared chart palette + small numeric helpers for the science pages.
-// Mirrors the CSS token values in app/globals.css so charts read as part of
-// the printed report. Series stay separable by luminance and direct labels as
-// well as by hue.
+// Mirrors the CSS token values in app/globals.css so charts read as part of the
+// printed report. Ordinary series stay in ink, teal, graphite and plum; red,
+// green and ochre are reserved for status meaning (bad, ok, warn).
 
 export const VIZ = {
+  // Primary / audio line.
   cyan: "#1E3A5F",
-  blue: "#3D6A93",
+  // Reference / grid line.
+  blue: "#2A7F7A",
   green: "#2F7D4F",
   amber: "#9A6208",
   red: "#B3382C",
   ink: "#22201C",
-  violet: "#5B4A7A",
+  violet: "#7A4B8C",
   pink: "#8A4B62",
-  grid: "#D9D3C4",
+  teal: "#2A7F7A",
+  graphite: "#5B5B5B",
+  plum: "#7A4B8C",
+  wave: "#8FA3B8",
+  vermilion: "#D9561F",
+  grid: "#E4DFD2",
+  zero: "#CFC8B6",
   muted: "#6B665B",
   panel: "#FBF9F4",
 } as const;
 
+/** Paper-to-ink ramp for the spectrogram, low dB to high dB. */
+export const SPECTROGRAM_SCALE: Array<[number, string]> = [
+  [0, "#F4F1EA"],
+  [0.5, "#A9BFD4"],
+  [1, "#1E3A5F"],
+];
+
 export const HARMONIC_COLOURS: Record<number, string> = {
-  1: VIZ.ink,
+  1: "#3A3A3A",
   2: VIZ.cyan,
-  3: VIZ.blue,
-  4: VIZ.green,
+  3: VIZ.teal,
+  4: VIZ.plum,
 };
 
 export const DETECTOR_COLOURS: Record<string, string> = {
   frequency_jump: VIZ.red,
   cusum: VIZ.amber,
-  phase: VIZ.blue,
-  time_scale: VIZ.green,
+  phase: VIZ.cyan,
+  time_scale: VIZ.teal,
 };
 
 export function alpha(hex: string, a: number): string {

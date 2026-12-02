@@ -223,7 +223,6 @@ export function HarmonicTraces({ extraction }: { extraction: ExtractionResult })
 
       <PlotlyChart
         testId="harmonic-traces"
-        height={360}
         data={data}
         layout={{
           xaxis: { title: "Time from audio start (s)", range: xRange },

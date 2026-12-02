@@ -174,7 +174,7 @@ export function ReportView({
     overlayData.push({
       type: "scatter", mode: "lines", name: "reference",
       x: refTrace.t_s, y: refTrace.freq_hz.map(toDev),
-      connectgaps: false, line: { color: VIZ.blue, width: 1.4 },
+      connectgaps: false, line: { color: VIZ.blue, width: 1.4, dash: "dot" },
     });
   }
   if (fused) {

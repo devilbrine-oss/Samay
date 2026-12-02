@@ -105,7 +105,6 @@ export function NullHistogram({ match, kind }: { match: MatchResult; kind: DataK
 
       <PlotlyChart
         testId="null-histogram"
-        height={260}
         data={data}
         layout={{ xaxis: { title: "Maximum ρ per null replicate" }, yaxis: { title: "Replicates" }, shapes, showlegend: false }}
       />

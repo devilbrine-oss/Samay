@@ -147,10 +147,13 @@
     background: transparent !important;
   }
   .js-plotly-plot .plotly .modebar-btn path {
-    fill: var(--muted) !important;
+    fill: var(--text) !important;
+    opacity: 0.55;
   }
-  .js-plotly-plot .plotly .modebar-btn:hover path {
+  .js-plotly-plot .plotly .modebar-btn:hover path,
+  .js-plotly-plot .plotly .modebar-btn.active path {
     fill: var(--accent) !important;
+    opacity: 1;
   }
 }
 
@@ -179,6 +182,19 @@
       45deg, transparent, transparent 4px,
       rgba(107, 102, 91, 0.16) 4px, rgba(107, 102, 91, 0.16) 8px
     );
+  }
+  /* Shared control styles for the waveform player. */
+  .control-btn {
+    @apply inline-flex min-h-[40px] items-center justify-center rounded border border-input px-4 text-sm text-text transition-colors focus-ring;
+  }
+  .control-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .range-control {
+    @apply h-1.5 w-28 cursor-pointer appearance-none rounded-full focus-ring;
+    background-color: var(--panel-2);
+    accent-color: var(--accent);
   }
   .warn-striped {
     background-image: repeating-linear-gradient(

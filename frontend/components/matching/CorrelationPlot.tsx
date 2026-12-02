@@ -154,7 +154,7 @@ export function CorrelationPlot({
           </span>
         )}
       </div>
-      <PlotlyChart testId="correlation-plot" height={320} data={data} layout={layout} />
+      <PlotlyChart testId="correlation-plot" data={data} layout={layout} />
     </Card>
   );
 }

@@ -129,7 +129,8 @@ export function OverlayPlot({
       x: reference.trace.t_s,
       y: reference.trace.freq_hz.map((f) => toY(f, refStats)),
       connectgaps: false,
-      line: { color: VIZ.blue, width: 1.8 },
+      // Reference is dotted as well as teal, so the two traces stay apart in print.
+      line: { color: VIZ.blue, width: 1.8, dash: "dot" },
       hovertemplate: "ref t=%{x:.2f} s<br>%{y:.3f}<extra></extra>",
     },
     {
@@ -178,10 +179,9 @@ export function OverlayPlot({
 
       <PlotlyChart
         testId="overlay-plot"
-        height={340}
         data={data}
         layout={{
-          xaxis: { title: "Reference-relative time (s)" },
+          xaxis: { title: "Time (s), reference-relative" },
           yaxis: { title: standardise ? "Standardised (z)" : "Deviation from 50 Hz (mHz)" },
           hovermode: "x unified",
           legend: { orientation: "h", y: -0.24 },
