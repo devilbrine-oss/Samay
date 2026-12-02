@@ -163,16 +163,17 @@ def test_hybrid_service_and_api_endpoint():
         "INCONCLUSIVE",
     }
 
-    try:
-        from app.main import app
-    except RuntimeError as exc:
-        pytest.skip(f"FastAPI multipart dependency unavailable: {exc}")
+    from fastapi import FastAPI
+    from app.api.ml_routes import router as ml_router
+
+    test_app = FastAPI()
+    test_app.include_router(ml_router)
 
     buf = io.BytesIO()
     pcm16 = (np.clip(sig, -1.0, 1.0) * 32767.0).astype(np.int16)
     wavfile.write(buf, fs_hz, pcm16)
     buf.seek(0)
-    client = TestClient(app)
+    client = TestClient(test_app)
     resp = client.post("/api/science/hybrid-analyze", files={"file": ("sample.wav", buf.read(), "audio/wav")})
     assert resp.status_code == 200
     body = resp.json()
