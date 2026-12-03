@@ -4,7 +4,35 @@ import { useT, type TKey } from "@/lib/i18n";
 import { formatUtc } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 
-const TRY: TKey[] = ["examine.result.try.1", "examine.result.try.2", "examine.result.try.3"];
+// Advice has to answer the code that stopped the run: "record closer to a mains
+// device" is useless when the file could not be decoded at all.
+const ADVICE: Array<{ codes: ReasonCode[]; keys: TKey[] }> = [
+  {
+    codes: ["DECODE_FAILURE"],
+    keys: ["examine.result.try.decode.1", "examine.result.try.decode.2", "examine.result.try.decode.3"],
+  },
+  {
+    codes: ["INVALID_INPUT"],
+    keys: ["examine.result.try.input.1", "examine.result.try.input.2", "examine.result.try.input.3"],
+  },
+  {
+    codes: ["SHORT_DURATION"],
+    keys: ["examine.result.try.short.1", "examine.result.try.short.2", "examine.result.try.short.3"],
+  },
+  {
+    codes: [
+      "REFERENCE_MISSING", "REFERENCE_COVERAGE_INSUFFICIENT", "REFERENCE_QUALITY_FAILED",
+      "REFERENCE_CLOCK_UNCERTAIN", "SEARCH_NOT_RUN", "NULL_UNAVAILABLE",
+    ],
+    keys: ["examine.result.try.reference.1", "examine.result.try.reference.2", "examine.result.try.reference.3"],
+  },
+];
+
+const HUM_ADVICE: TKey[] = ["examine.result.try.1", "examine.result.try.2", "examine.result.try.3"];
+
+function adviceKeys(codes: ReasonCode[]): TKey[] {
+  return ADVICE.find((group) => group.codes.some((c) => codes.includes(c)))?.keys ?? HUM_ADVICE;
+}
 
 // The run ends here, in place. A redirect to a page that says "no match result
 // yet" told the examiner nothing about why it stopped.
@@ -62,7 +90,7 @@ export function ResultCard({
           <div>
             <p className="text-sm font-semibold text-text">{t("examine.result.whatToTry")}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
-              {TRY.map((key) => <li key={key}>{t(key)}</li>)}
+              {adviceKeys(reasonCodes).map((key) => <li key={key}>{t(key)}</li>)}
             </ul>
           </div>
         ) : (
