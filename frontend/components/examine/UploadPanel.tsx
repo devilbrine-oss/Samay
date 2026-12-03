@@ -47,6 +47,16 @@ export function UploadPanel({ onUploaded, onEvidence, onFileSelected, consent, o
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [micRecording, setMicRecording] = useState(false);
+  const [micSeconds, setMicSeconds] = useState(0);
+  const micRef = useRef<{
+    ctx: AudioContext;
+    stream: MediaStream;
+    proc: ScriptProcessorNode;
+    chunks: Float32Array[];
+    timer: number;
+    sampleRate: number;
+  } | null>(null);
 
   const locked = !consent || busy || Boolean(disabled);
   const hash = manifest?.sha256 ?? result?.sha256 ?? null;
@@ -107,6 +117,80 @@ export function UploadPanel({ onUploaded, onEvidence, onFileSelected, consent, o
     }
   };
 
+  const encodeWav = (chunks: Float32Array[], sampleRate: number): Blob => {
+    const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+    const buffer = new ArrayBuffer(44 + totalLen * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off: number, s: string): void => {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + totalLen * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, totalLen * 2, true);
+    let offset = 44;
+    for (const chunk of chunks) {
+      for (let i = 0; i < chunk.length; i++) {
+        const s = Math.max(-1, Math.min(1, chunk[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+    }
+    return new Blob([buffer], { type: "audio/wav" });
+  };
+
+  const startBrowserMic = async (): Promise<void> => {
+    if (!consent || busy || disabled) return;
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      const ctx = new AudioContext();
+      const source = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks: Float32Array[] = [];
+      proc.onaudioprocess = (ev) => {
+        chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+      };
+      source.connect(proc);
+      proc.connect(ctx.destination);
+      const started = Date.now();
+      const timer = window.setInterval(() => {
+        setMicSeconds((Date.now() - started) / 1000);
+      }, 250);
+      micRef.current = { ctx, stream, proc, chunks, timer, sampleRate: ctx.sampleRate };
+      setMicSeconds(0);
+      setMicRecording(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Microphone access failed");
+    }
+  };
+
+  const stopBrowserMic = async (): Promise<void> => {
+    const rec = micRef.current;
+    if (!rec) return;
+    micRef.current = null;
+    window.clearInterval(rec.timer);
+    rec.proc.disconnect();
+    rec.stream.getTracks().forEach((tr) => tr.stop());
+    await rec.ctx.close();
+    setMicRecording(false);
+    const wavBlob = encodeWav(rec.chunks, rec.sampleRate);
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const file = new File([wavBlob], `mic-${stamp}.wav`, { type: "audio/wav" });
+    await handleFile(file);
+  };
+
   return (
     <div className="space-y-3">
       <label className="flex items-start gap-2.5 text-sm text-text">
@@ -118,6 +202,34 @@ export function UploadPanel({ onUploaded, onEvidence, onFileSelected, consent, o
         />
         <span>{t("examine.consent")}</span>
       </label>
+
+      {!name && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-panel-2 px-3 py-2">
+          <div className="text-xs text-muted">
+            {micRecording
+              ? `Recording from laptop microphone… ${micSeconds.toFixed(1)} s (1:1 real-time WAV)`
+              : "Record 1:1 real-time WAV directly from your laptop microphone (no serial bottleneck)."}
+          </div>
+          {micRecording ? (
+            <button
+              type="button"
+              onClick={() => void stopBrowserMic()}
+              className="min-h-[40px] rounded border border-bad bg-bad-soft px-3 text-xs font-semibold text-bad focus-ring"
+            >
+              Stop &amp; use recording
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => void startBrowserMic()}
+              className="min-h-[40px] rounded border border-accent bg-accent-soft px-3 text-xs font-semibold text-accent focus-ring disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Record laptop mic
+            </button>
+          )}
+        </div>
+      )}
 
       {!name && (
         <button
