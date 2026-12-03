@@ -114,6 +114,11 @@ export function DeviceCard({ onReading }: { onReading?: (r: ReferenceLatest | nu
               {ports.length === 0 && <option value="">—</option>}
               {ports.map((p) => <option key={p.device} value={p.device}>{p.device}</option>)}
             </select>
+            <select aria-label="Baud rate" value={baud} onChange={(e) => setBaud(Number(e.target.value))}
+              className="min-h-[40px] rounded border border-input bg-panel px-2 font-mono text-sm text-text focus-ring">
+              <option value={115200}>115200</option>
+              <option value={921600}>921600</option>
+            </select>
           </>
         )}
         {source === "tcp" && (
