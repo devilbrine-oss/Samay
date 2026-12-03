@@ -21,6 +21,7 @@ export function DeviceCard({ onReading }: { onReading?: (r: ReferenceLatest | nu
   const [latest, setLatest] = useState<ReferenceLatest | null>(null);
   const [ports, setPorts] = useState<SerialPort[]>([]);
   const [port, setPort] = useState("");
+  const [baud, setBaud] = useState(115200);
   const [host, setHost] = useState("127.0.0.1");
   const [tcpPort, setTcpPort] = useState("5555");
   const [source, setSource] = useState<Source>("simulator");
@@ -69,7 +70,7 @@ export function DeviceCard({ onReading }: { onReading?: (r: ReferenceLatest | nu
 
   const start = (): void => {
     if (source === "simulator") void act(() => startSimulator({ duration_s: 120, speedup: 20 }));
-    else if (source === "serial") void act(() => startSerial({ port, baud: 921600 }));
+    else if (source === "serial") void act(() => startSerial({ port, baud }));
     else void act(() => startTcp({ host, port: Number(tcpPort) }));
   };
 
