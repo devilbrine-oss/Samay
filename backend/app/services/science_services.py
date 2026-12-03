@@ -31,7 +31,7 @@ from pydantic import BaseModel, ValidationError
 from app.core.paths import get_data_root, results_dir, uploads_dir
 from app.detection.event_detection import EditEngineResult, detect_edits_array
 from app.detection.phase import PhaseProduct
-from app.dsp.audio_loader import AudioDecodeError, load_audio
+from app.dsp.audio_loader import AudioDecodeError, decode_with_ffmpeg, load_audio
 from app.dsp.extraction import (
     ExtractionArtifacts,
     compute_spectrogram_view,
@@ -722,6 +722,34 @@ def _narrowband_phase(
     return pp
 
 
+def _load_audio_with_ffmpeg_fallback(
+    audio_path: Path,
+    *,
+    evidence_id: Optional[str],
+    source_sha256: Optional[str],
+):
+    try:
+        return load_audio(audio_path, evidence_id=evidence_id, source_sha256=source_sha256)
+    except AudioDecodeError as orig_exc:
+        import tempfile
+
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp_wav = Path(td) / "decoded.wav"
+                decode_with_ffmpeg(audio_path, tmp_wav)
+                audio = load_audio(
+                    tmp_wav,
+                    evidence_id=evidence_id,
+                    source_sha256=source_sha256,
+                    sidecar=False,
+                )
+                audio.source_path = str(audio_path)
+                audio.transformations.append("ffmpeg_decode_to_wav")
+                return audio
+        except Exception:
+            raise orig_exc
+
+
 def run_examination(
     req: ExamineRequest,
     store,
@@ -746,7 +774,10 @@ def run_examination(
         # ONE extraction for quality + extraction (never decode twice).
         path_data_kind = _infer_data_kind(audio_path)
         audio = _call(
-            load_audio, audio_path, evidence_id=req.evidence_id, source_sha256=req.source_sha256
+            _load_audio_with_ffmpeg_fallback,
+            audio_path,
+            evidence_id=req.evidence_id,
+            source_sha256=req.source_sha256,
         )
         if path_data_kind == "synthetic":
             audio.data_kind = "synthetic"
