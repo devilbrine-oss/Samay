@@ -46,8 +46,8 @@ ENABLE_I2S_AUDIO = True
 I2S_SCK_GPIO = 41
 I2S_WS_GPIO = 42
 I2S_SD_GPIO = 21
-AUDIO_FS_HZ = 16000
-AUDIO_BLOCK_SAMPLES = 1600  # 100 ms per block at 16 kHz
+AUDIO_FS_HZ = 8000
+AUDIO_BLOCK_SAMPLES = 800   # 100 ms per block at 8 kHz (32 KB/s raw int32, fits 921600 baud 1:1)
 
 # --- SAMAY Protocol v1 constants ---
 MAGIC = b"SM"
@@ -57,6 +57,7 @@ T_HEARTBEAT = 2
 T_AUDIO_BLOCK = 3
 T_HELLO = 4
 FMT_INT16 = 1
+FMT_INT32 = 2
 STREAM_REFERENCE = 1
 STREAM_AUDIO = 2
 
@@ -137,23 +138,23 @@ def _init_i2s():
         return None
 
 
-def _raise_stream_baud() -> None:
-    """Run UART0 fast enough to carry 16 kHz audio plus the reference stream."""
-    if UART_BAUD <= 115200:
-        return
-    try:
-        from machine import UART
+def _open_stream_port():
+    """Return UART0 at UART_BAUD with a 16 KB TX buffer (falls back to stdout)."""
+    if UART_BAUD > 115200:
+        try:
+            from machine import UART
 
-        UART(0, baudrate=UART_BAUD)
-    except Exception:
-        pass  # stream still runs, just at the old rate
+            return UART(0, baudrate=UART_BAUD, txbuf=16384)
+        except Exception:
+            pass
+    return sys.stdout.buffer
 
 
 def main() -> None:
     # Brief 115200-baud grace window on boot so Thonny/REPL can interrupt if needed
     # before UART0 switches to 921600 baud (still well inside SAMAY's 5s HELLO timeout).
     time.sleep_ms(2000)
-    _raise_stream_baud()
+    out = _open_stream_port()
     adc = ADC(Pin(ADC_GPIO))
     adc.atten(ADC.ATTN_11DB)
     try:
@@ -163,7 +164,6 @@ def main() -> None:
 
     led = Pin(LED_GPIO, Pin.OUT) if LED_GPIO is not None else None
     i2s = _init_i2s()
-    audio_buf = bytearray(AUDIO_BLOCK_SAMPLES * 2) if i2s is not None else None
     audio_raw = bytearray(AUDIO_BLOCK_SAMPLES * 4) if i2s is not None else None
 
     clock = UnwrappedClock()
@@ -201,7 +201,6 @@ def main() -> None:
                 active_buf = buf_b if active_buf is buf_a else buf_a
             sample_idx = 0
 
-    out = sys.stdout.buffer
     out.write(build_hello_frame(STREAM_REFERENCE))
     if i2s is not None:
         out.write(build_hello_frame(STREAM_AUDIO))
@@ -258,32 +257,21 @@ def main() -> None:
                 if led is not None and (blocks_sent % 5 == 0):
                     led.value(1 - led.value())
 
-            if i2s is not None and audio_buf is not None and audio_raw is not None:
+            if i2s is not None and audio_raw is not None:
                 n_read = i2s.readinto(audio_raw)
                 if n_read and n_read > 0:
                     n_samp = n_read // 4
-                    # 24-bit sample left-justified in a 32-bit slot -> int16.
-                    vals = struct.unpack_from("<%di" % n_samp, audio_raw, 0)
-                    for i in range(n_samp):
-                        v = vals[i] >> 16
-                        if v > 32767:
-                            v = 32767
-                        elif v < -32768:
-                            v = -32768
-                        pos = i * 2
-                        audio_buf[pos] = v & 0xFF
-                        audio_buf[pos + 1] = (v >> 8) & 0xFF
                     a_hdr = struct.pack(
                         "<IQHIBBQ",
                         audio_seq,
                         audio_samples_total,
                         n_samp,
                         AUDIO_FS_HZ,
-                        FMT_INT16,
+                        FMT_INT32,
                         0,
                         clock.now_us(),
                     )
-                    out.write(pack_frame(T_AUDIO_BLOCK, a_hdr + audio_buf[: n_samp * 2]))
+                    out.write(pack_frame(T_AUDIO_BLOCK, a_hdr + audio_raw[: n_samp * 4]))
                     audio_seq += 1
                     audio_samples_total += n_samp
 
