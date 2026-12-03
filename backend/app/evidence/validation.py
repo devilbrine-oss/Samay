@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 from pathlib import Path
 
 import soundfile as sf
+
+from app.dsp.audio_loader import decode_with_ffmpeg
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".wav", ".flac"}
@@ -97,7 +100,18 @@ def probe_audio(path: Path) -> dict:
     except EvidenceError:
         raise
     except Exception as exc:  # noqa: BLE001 - libsndfile raises several types
-        raise EvidenceError("DECODE_FAILURE", f"audio is not decodable: {type(exc).__name__}") from exc
+        # The extension promised WAV/FLAC but libsndfile cannot read the stream
+        # (MPEG audio in a WAV wrapper, an exotic PCM layout). When ffmpeg is
+        # installed, probe a decoded copy instead of rejecting a usable file.
+        try:
+            with tempfile.TemporaryDirectory() as probe_dir:
+                decoded = Path(probe_dir) / "probe.wav"
+                decode_with_ffmpeg(path, decoded)
+                info = sf.info(str(decoded))
+        except Exception:  # noqa: BLE001 - still undecodable
+            raise EvidenceError(
+                "DECODE_FAILURE", f"audio is not decodable: {type(exc).__name__}"
+            ) from exc
 
     duration = float(info.frames) / float(info.samplerate) if info.samplerate else 0.0
     if int(info.frames) <= 0 or duration <= 0.0:

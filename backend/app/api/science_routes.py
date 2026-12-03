@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,7 @@ from app.schemas.science import (
     EditResult, ExtractionResult, FinalResult, JobStatus, MatchResult,
     QualityResult, ReferenceResult,
 )
+from app.dsp.audio_loader import decode_with_ffmpeg
 from app.physics.config import ExtractionConfig
 from app.schemas.api import (
     DemoScenario, ExamineRequest, ReferenceTraceWindow, SpectrogramView, UploadAudioResponse,
@@ -136,7 +138,17 @@ async def upload_audio(file: UploadFile = File(...)) -> UploadAudioResponse:
         try:
             sf.info(str(dest))
         except Exception as exc:  # noqa: BLE001
-            raise ApiError(400, "DECODE_FAILURE", "uploaded file is not decodable audio") from exc
+            # A .wav/.flac name does not guarantee a format libsndfile reads:
+            # MPEG audio inside a WAV wrapper or an exotic PCM layout fails here
+            # even though ffmpeg can decode it. Probe once with ffmpeg and keep
+            # the original bytes; analysis loads through the same fallback.
+            try:
+                with tempfile.TemporaryDirectory() as _probe:
+                    decode_with_ffmpeg(dest, Path(_probe) / "probe.wav")
+            except Exception:  # noqa: BLE001
+                raise ApiError(
+                    400, "DECODE_FAILURE", "uploaded file is not decodable audio"
+                ) from exc
     except Exception:
         dest.unlink(missing_ok=True)
         raise
