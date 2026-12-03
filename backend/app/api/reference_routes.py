@@ -1,10 +1,13 @@
 """Reference routes (batch E5-Q): status, sessions, upload/process, simulator, serial, TCP."""
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
 import logging
 import shutil
+import uuid
+import wave
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -330,3 +333,55 @@ def start_tcp(body: TcpStart, controller=Depends(get_acquisition)) -> ReferenceS
 def stop_reference(controller=Depends(get_acquisition)):
     """Stop whatever is active; idempotent (returns ``null`` when nothing was running)."""
     return controller.stop()
+
+
+@router.post("/audio/start", dependencies=[Depends(require_token)])
+def start_audio_capture(controller=Depends(get_acquisition)) -> dict:
+    """Begin collecting the device microphone (AUDIO_BLOCK frames) during a session."""
+    from app.acquisition.audio_capture import AudioCaptureActive, AudioCaptureUnavailable
+
+    try:
+        controller.start_audio_capture()
+    except AudioCaptureUnavailable as exc:
+        raise ApiError(409, "NO_ACTIVE_SESSION", str(exc)) from exc
+    except AudioCaptureActive as exc:
+        raise ApiError(409, "SESSION_ACTIVE", str(exc)) from exc
+    return {"capturing": True}
+
+
+@router.post("/audio/stop", dependencies=[Depends(require_token)])
+def stop_audio_capture(controller=Depends(get_acquisition)) -> dict:
+    """Close the capture and store the take as a WAV the examination can use."""
+    from app.services import science_services as ss
+
+    take = controller.stop_audio_capture()
+    if take is None:
+        raise ApiError(409, "NO_ACTIVE_SESSION", "no audio capture is running")
+    if not take["samples"]:
+        raise ApiError(
+            422,
+            "AUDIO_EMPTY",
+            "the device sent no audio frames; check the microphone wiring and that I2S audio is enabled",
+        )
+
+    uploads = ss.uploads_dir()
+    uploads.mkdir(parents=True, exist_ok=True)
+    name = f"esp32-mic-{uuid.uuid4().hex[:8]}.wav"
+    dest = uploads / name
+    with wave.open(str(dest), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(int(take["sample_rate_hz"]))
+        out.writeframes(take["samples"])
+    digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+    return {
+        "audio_path": str(dest),
+        "sha256": digest,
+        "size_bytes": dest.stat().st_size,
+        "original_name": name,
+        "sample_rate_hz": take["sample_rate_hz"],
+        "duration_s": take["duration_s"],
+        "blocks": take["blocks"],
+        "gaps": take["gaps"],
+        "data_kind": "measured",
+    }

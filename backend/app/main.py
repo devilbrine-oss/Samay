@@ -58,7 +58,12 @@ def create_app(store: Optional[ResultStore] = None, examiner=None) -> FastAPI:
     app = FastAPI(title="SAMAY", version=ss.ALGORITHM_VERSION, lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        # Loopback development origins only; the dashboard runs on 3000, and 3210
+        # is used when a second local instance is needed for a demo rehearsal.
+        allow_origins=[
+            "http://localhost:3000", "http://127.0.0.1:3000",
+            "http://localhost:3210", "http://127.0.0.1:3210",
+        ],
         allow_methods=["*"], allow_headers=["*"],
     )
     install_body_limit(app)

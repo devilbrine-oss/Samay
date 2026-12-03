@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Callable, Optional
 
+from app.acquisition.audio_capture import AudioCapture, AudioCaptureActive, AudioCaptureUnavailable
 from app.acquisition.device_monitor import DeviceMonitor
 from app.acquisition.protocol import (
     AudioBlock, Frame, Heartbeat, Hello, RefBlock, STREAM_AUDIO,
@@ -55,6 +56,7 @@ class AcquisitionController:
         self._source_kind: Optional[str] = None
         self._data_kind: str = "measured"
         self._ingestor: Optional[ReferenceIngestor] = None
+        self._capture: Optional[AudioCapture] = None
         self._hello_event = threading.Event()
         self._hello: Optional[Hello] = None
         self._warnings: list[str] = []
@@ -80,7 +82,12 @@ class AcquisitionController:
             self._monitor.on_heartbeat(frame)
             return
         if isinstance(frame, AudioBlock):
-            logger.debug("audio block seq=%s ignored by the reference controller", frame.seq)
+            with self._lock:
+                capture = self._capture
+            if capture is None:
+                logger.debug("audio block seq=%s with no capture running", frame.seq)
+                return
+            capture.add(frame)
             return
         logger.debug("ignoring frame %r", frame)
 
@@ -215,6 +222,13 @@ class AcquisitionController:
                 return None
             self._stopping = True
             receiver, sim_thread = self._receiver, self._sim_thread
+            capture, self._capture = self._capture, None
+        if capture is not None:
+            # No stream means no more audio: close the take rather than leave it open.
+            try:
+                capture.finish()
+            except Exception:  # noqa: BLE001 - stopping must never raise
+                logger.debug("closing the audio capture failed", exc_info=True)
         if receiver is not None:
             receiver.stop()
         if sim_thread is not None and sim_thread is not threading.current_thread():
@@ -227,6 +241,26 @@ class AcquisitionController:
             with self._lock:
                 self._ingestor = None
                 self._stopping = False
+
+    # -- live audio capture ---------------------------------------------------
+    def start_audio_capture(self) -> None:
+        """Begin collecting the device's AUDIO_BLOCK stream (needs a live session)."""
+        with self._lock:
+            if self._sessions.active() is None:
+                raise AudioCaptureUnavailable(
+                    "no reference session is running; start one to receive audio"
+                )
+            if self._capture is not None and self._capture.active:
+                raise AudioCaptureActive("audio capture is already running")
+            self._capture = AudioCapture()
+
+    def stop_audio_capture(self) -> Optional[dict]:
+        """Close the capture and return the take, or ``None`` if nothing ran."""
+        with self._lock:
+            capture, self._capture = self._capture, None
+        if capture is None:
+            return None
+        return capture.finish()
 
     def shutdown(self) -> None:
         """Stop receiver threads and close any open session (application shutdown)."""
