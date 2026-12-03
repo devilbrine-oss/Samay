@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { ReasonCode, Status } from "@/lib/schemas";
 import { useT, type TKey } from "@/lib/i18n";
 import { formatUtc } from "@/lib/format";
@@ -92,6 +93,12 @@ export function ResultCard({
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
               {adviceKeys(reasonCodes).map((key) => <li key={key}>{t(key)}</li>)}
             </ul>
+            <Link
+              href="/record-guide"
+              className="mt-2 inline-flex min-h-[32px] items-center text-sm font-semibold text-accent underline focus-ring"
+            >
+              {t("guide.record.link")}
+            </Link>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">

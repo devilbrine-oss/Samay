@@ -119,6 +119,53 @@ const en = {
   "experimental.title": "Experimental · 4-pillar detection",
   "experimental.note":
     "Advisory only. This panel runs separately from the ENF verdict and its result is never combined with it.",
+  "guide.record.title": "How to record audio for SAMAY",
+  "guide.record.intro":
+    "The analysis needs a clean 50 Hz hum from the power grid inside the recording. These steps give it something it can actually use.",
+  "guide.record.where.title": "Record near a live mains device",
+  "guide.record.where.1":
+    "Put the microphone 10 to 30 cm from a device that is plugged into the wall and switched on: a laptop charger brick, an incandescent or halogen lamp, a desk fan.",
+  "guide.record.where.2": "The device must be drawing current, not sitting idle on standby.",
+  "guide.record.where.3":
+    "Avoid battery-only devices, UPS or inverter supplies, generators, and LED or switching supplies. They give a different waveform, not grid hum.",
+  "guide.record.settings.title": "Use plain recorder settings",
+  "guide.record.settings.1": "Record WAV or FLAC at 48 kHz. Avoid MP3 and AAC.",
+  "guide.record.settings.2":
+    "Turn off noise suppression, voice isolation, wind reduction, and any high-pass or concert filter. They remove exactly the low band this analysis needs.",
+  "guide.record.settings.3": "Aim for peaks around -12 to -6 dBFS. Nothing should clip.",
+  "guide.record.settings.4": "Switch on airplane mode, so a notification does not land mid-take.",
+  "guide.record.take.title": "Keep the take whole",
+  "guide.record.take.1": "Record at least a minute without stopping, two to five minutes for a real case.",
+  "guide.record.take.2": "One take, with no pauses or cuts.",
+  "guide.record.take.3": "Rest the recorder on a surface instead of holding it, so handling noise stays out.",
+  "guide.record.take.4": "Do not trim, normalise, fade or re-encode the file afterwards.",
+  "guide.record.time.title": "Get the time right",
+  "guide.record.time.1":
+    "Set the device clock to automatic network time, and write down the start and end in Nepal time.",
+  "guide.record.time.2":
+    "A grid reference session has to be running and covering that same wall-clock window. The recording is only compared with hum the reference actually captured.",
+  "guide.record.time.3": "If the claimed time is wrong, the match will point at the wrong interval.",
+  "guide.record.gates.title": "What the analysis needs",
+  "guide.record.gates.band.label": "Band examined",
+  "guide.record.gates.band.value": "100, 150 and 200 Hz, ± 1 Hz",
+  "guide.record.gates.snr.label": "Signal-to-noise",
+  "guide.record.gates.snr.value": "8 dB or better (3 dB counts as weak)",
+  "guide.record.gates.length.label": "Length",
+  "guide.record.gates.length.value": "25 s minimum in this build, 60 s recommended",
+  "guide.record.gates.harmonics.label": "Harmonic agreement",
+  "guide.record.gates.harmonics.value": "estimates within 0.02 Hz of each other",
+  "guide.record.gates.clipping.label": "Clipping",
+  "guide.record.gates.clipping.value": "under 1% of samples",
+  "guide.record.gates.file.label": "File",
+  "guide.record.gates.file.value": "WAV or FLAC, at least 1 kHz, up to 200 MB",
+  "guide.record.gates.note":
+    "These are the current build's thresholds. A recording under them stops before a verdict and says which check failed.",
+  "guide.record.check.title": "Test the setup before the real recording",
+  "guide.record.check.body":
+    "Record 60 seconds beside a plugged-in laptop charger in a quiet room, then upload it. Extraction should report usable hum well above 8 dB. If it does not, the source or the recorder settings are the problem, not the analysis.",
+  "guide.record.note":
+    "This guide describes recording conditions only. Any result is evidence for expert review, not proof of when or how a recording was made.",
+  "guide.record.link": "How to record",
   "hybrid.title": "4-pillar hybrid detection (advisory)",
   "hybrid.file": "Choose an audio file",
   "hybrid.reference": "Grid reference available",
@@ -598,6 +645,53 @@ const ne: Record<TKey, string> = {
   "experimental.title": "प्रायोगिक · ४-स्तम्भ पहिचान",
   "experimental.note":
     "Advisory only. This panel runs separately from the ENF verdict and its result is never combined with it.",
+  "guide.record.title": "How to record audio for SAMAY",
+  "guide.record.intro":
+    "The analysis needs a clean 50 Hz hum from the power grid inside the recording. These steps give it something it can actually use.",
+  "guide.record.where.title": "Record near a live mains device",
+  "guide.record.where.1":
+    "Put the microphone 10 to 30 cm from a device that is plugged into the wall and switched on: a laptop charger brick, an incandescent or halogen lamp, a desk fan.",
+  "guide.record.where.2": "The device must be drawing current, not sitting idle on standby.",
+  "guide.record.where.3":
+    "Avoid battery-only devices, UPS or inverter supplies, generators, and LED or switching supplies. They give a different waveform, not grid hum.",
+  "guide.record.settings.title": "Use plain recorder settings",
+  "guide.record.settings.1": "Record WAV or FLAC at 48 kHz. Avoid MP3 and AAC.",
+  "guide.record.settings.2":
+    "Turn off noise suppression, voice isolation, wind reduction, and any high-pass or concert filter. They remove exactly the low band this analysis needs.",
+  "guide.record.settings.3": "Aim for peaks around -12 to -6 dBFS. Nothing should clip.",
+  "guide.record.settings.4": "Switch on airplane mode, so a notification does not land mid-take.",
+  "guide.record.take.title": "Keep the take whole",
+  "guide.record.take.1": "Record at least a minute without stopping, two to five minutes for a real case.",
+  "guide.record.take.2": "One take, with no pauses or cuts.",
+  "guide.record.take.3": "Rest the recorder on a surface instead of holding it, so handling noise stays out.",
+  "guide.record.take.4": "Do not trim, normalise, fade or re-encode the file afterwards.",
+  "guide.record.time.title": "Get the time right",
+  "guide.record.time.1":
+    "Set the device clock to automatic network time, and write down the start and end in Nepal time.",
+  "guide.record.time.2":
+    "A grid reference session has to be running and covering that same wall-clock window. The recording is only compared with hum the reference actually captured.",
+  "guide.record.time.3": "If the claimed time is wrong, the match will point at the wrong interval.",
+  "guide.record.gates.title": "What the analysis needs",
+  "guide.record.gates.band.label": "Band examined",
+  "guide.record.gates.band.value": "100, 150 and 200 Hz, ± 1 Hz",
+  "guide.record.gates.snr.label": "Signal-to-noise",
+  "guide.record.gates.snr.value": "8 dB or better (3 dB counts as weak)",
+  "guide.record.gates.length.label": "Length",
+  "guide.record.gates.length.value": "25 s minimum in this build, 60 s recommended",
+  "guide.record.gates.harmonics.label": "Harmonic agreement",
+  "guide.record.gates.harmonics.value": "estimates within 0.02 Hz of each other",
+  "guide.record.gates.clipping.label": "Clipping",
+  "guide.record.gates.clipping.value": "under 1% of samples",
+  "guide.record.gates.file.label": "File",
+  "guide.record.gates.file.value": "WAV or FLAC, at least 1 kHz, up to 200 MB",
+  "guide.record.gates.note":
+    "These are the current build's thresholds. A recording under them stops before a verdict and says which check failed.",
+  "guide.record.check.title": "Test the setup before the real recording",
+  "guide.record.check.body":
+    "Record 60 seconds beside a plugged-in laptop charger in a quiet room, then upload it. Extraction should report usable hum well above 8 dB. If it does not, the source or the recorder settings are the problem, not the analysis.",
+  "guide.record.note":
+    "This guide describes recording conditions only. Any result is evidence for expert review, not proof of when or how a recording was made.",
+  "guide.record.link": "How to record",
   "hybrid.title": "४-स्तम्भ हाइब्रिड पहिचान (सल्लाहकारी)",
   "hybrid.file": "अडियो फाइल छान्नुहोस्",
   "hybrid.reference": "ग्रिड सन्दर्भ उपलब्ध छ",
