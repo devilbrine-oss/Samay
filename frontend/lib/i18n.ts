@@ -166,6 +166,21 @@ const en = {
   "guide.record.note":
     "This guide describes recording conditions only. Any result is evidence for expert review, not proof of when or how a recording was made.",
   "guide.record.link": "How to record",
+  "record.live.title": "Record from the ESP32 microphone",
+  "record.live.hint":
+    "Audio comes from the microphone wired to the ESP32. It is captured while a reference session is running, because both streams travel on the same connection.",
+  "record.live.start": "Start recording",
+  "record.live.stop": "Stop and use this take",
+  "record.live.recording": "Recording",
+  "record.live.take": "Take ready",
+  "record.live.length": "Length",
+  "record.live.blocks": "Audio blocks",
+  "record.live.gaps": "Gaps",
+  "record.live.note":
+    "Keep the microphone near a mains-powered device and record at least a minute.",
+  "record.live.openLive": "Start a reference session on Live monitor",
+  "record.live.consent": "Tick consent to record.",
+  "record.live.failed": "The recording could not be captured.",
   "hybrid.title": "4-pillar hybrid detection (advisory)",
   "hybrid.file": "Choose an audio file",
   "hybrid.reference": "Grid reference available",
@@ -459,6 +474,8 @@ const en = {
   "common.technicalDetails": "Technical details",
   "errors.title": "That did not work",
   "errors.offline": "Cannot reach the SAMAY backend. Check that it is running.",
+  "errors.audioEmpty":
+    "The device sent no audio. Check the microphone is wired, that I2S audio is enabled in the firmware, and that a reference session is running.",
   "errors.consent": "Tick the consent box to upload this recording.",
   "errors.decode":
     "This file could not be read as audio. It may be damaged or cut short. Try exporting it again as WAV or FLAC.",
@@ -692,6 +709,21 @@ const ne: Record<TKey, string> = {
   "guide.record.note":
     "This guide describes recording conditions only. Any result is evidence for expert review, not proof of when or how a recording was made.",
   "guide.record.link": "How to record",
+  "record.live.title": "Record from the ESP32 microphone",
+  "record.live.hint":
+    "Audio comes from the microphone wired to the ESP32. It is captured while a reference session is running, because both streams travel on the same connection.",
+  "record.live.start": "Start recording",
+  "record.live.stop": "Stop and use this take",
+  "record.live.recording": "Recording",
+  "record.live.take": "Take ready",
+  "record.live.length": "Length",
+  "record.live.blocks": "Audio blocks",
+  "record.live.gaps": "Gaps",
+  "record.live.note":
+    "Keep the microphone near a mains-powered device and record at least a minute.",
+  "record.live.openLive": "Start a reference session on Live monitor",
+  "record.live.consent": "Tick consent to record.",
+  "record.live.failed": "The recording could not be captured.",
   "hybrid.title": "४-स्तम्भ हाइब्रिड पहिचान (सल्लाहकारी)",
   "hybrid.file": "अडियो फाइल छान्नुहोस्",
   "hybrid.reference": "ग्रिड सन्दर्भ उपलब्ध छ",
@@ -991,6 +1023,8 @@ const ne: Record<TKey, string> = {
   "common.technicalDetails": "प्राविधिक विवरण",
   "errors.title": "That did not work",
   "errors.offline": "Cannot reach the SAMAY backend. Check that it is running.",
+  "errors.audioEmpty":
+    "The device sent no audio. Check the microphone is wired, that I2S audio is enabled in the firmware, and that a reference session is running.",
   "errors.consent": "Tick the consent box to upload this recording.",
   "errors.decode":
     "This file could not be read as audio. It may be damaged or cut short. Try exporting it again as WAV or FLAC.",

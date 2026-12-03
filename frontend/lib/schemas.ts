@@ -348,6 +348,16 @@ export const UploadAudioResponseSchema = z.object({
 }).passthrough();
 export type UploadAudioResponse = z.infer<typeof UploadAudioResponseSchema>;
 
+// A take captured from the device microphone during a reference session.
+export const CaptureStartSchema = z.object({ capturing: z.boolean() }).passthrough();
+export const EspMicTakeSchema = UploadAudioResponseSchema.extend({
+  sample_rate_hz: z.number(),
+  duration_s: z.number(),
+  blocks: z.number().int(),
+  gaps: z.number().int(),
+}).passthrough();
+export type EspMicTake = z.infer<typeof EspMicTakeSchema>;
+
 // --------------------------------------------------------------------------- platform (batch E5-F)
 // Mirrors backend/app/schemas/platform.py. Result models are .passthrough().
 export const EvidenceStatusSchema = z.enum(["received", "verified", "rejected", "archived"]);

@@ -18,6 +18,7 @@ const BY_CODE: Record<string, TKey> = {
   SESSION_ACTIVE: "errors.sessionActive",
   NO_ACTIVE_SESSION: "errors.noSession",
   REPORT_NOT_READY: "errors.reportNotReady",
+  AUDIO_EMPTY: "errors.audioEmpty",
   INTERNAL_ERROR: "errors.internal",
   NETWORK: "errors.offline",
 };

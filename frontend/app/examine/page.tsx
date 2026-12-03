@@ -16,6 +16,7 @@ import type { ClaimZone } from "@/lib/timeZone";
 import { Card } from "@/components/Card";
 import { StepCard } from "@/components/examine/StepCard";
 import { UploadPanel } from "@/components/examine/UploadPanel";
+import { LiveRecordPanel } from "@/components/examine/LiveRecordPanel";
 import { ClaimStep } from "@/components/examine/ClaimStep";
 import { ReferenceStep } from "@/components/examine/ReferenceStep";
 import { RunStep, type MissingItem } from "@/components/examine/RunStep";
@@ -57,6 +58,7 @@ export default function ExaminePage(): JSX.Element {
   const [quality, setQuality] = useState<QualityResult | null>(null);
   const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
   const [scenariosOpen, setScenariosOpen] = useState(false);
+  const [liveDuration, setLiveDuration] = useState<number | null>(null);
 
   // "Try a sample scenario" on the overview links here with ?scenarios=1.
   useEffect(() => {
@@ -166,7 +168,7 @@ export default function ExaminePage(): JSX.Element {
   const fileName =
     manifest?.original_filename ?? upload?.original_name ?? (audioPath ? audioPath.split("/").pop() ?? null : null);
   const claimDone = noClaim || Boolean(claimStartUtc && claimEndUtc);
-  const durationS = manifest?.duration_s ?? null;
+  const durationS = manifest?.duration_s ?? liveDuration;
 
   const missing: MissingItem[] = [];
   if (!consent) missing.push({ key: "consent", target: "#step-1" });
@@ -202,13 +204,26 @@ export default function ExaminePage(): JSX.Element {
 
         <StepCard id="step-1" step={1} title={t("step.recording")} done={hasRecording}>
           <UploadPanel
-            onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); setManifest(null); }}
-            onEvidence={(m) => { setManifest(m); setUpload(null); }}
-            onFileSelected={setLocalFile}
+            onUploaded={(r) => { setUpload(r); setAudioPath(r.audio_path); setManifest(null); setLiveDuration(null); }}
+            onEvidence={(m) => { setManifest(m); setUpload(null); setLiveDuration(null); }}
+            onFileSelected={(f) => { setLocalFile(f); setLiveDuration(null); }}
             consent={consent}
             onConsentChange={setConsent}
             disabled={running}
           />
+          <div className="mt-3">
+            <LiveRecordPanel
+              consent={consent}
+              disabled={running}
+              onCaptured={(take) => {
+                setUpload(take);
+                setAudioPath(take.audio_path);
+                setManifest(null);
+                setLocalFile(null);
+                setLiveDuration(take.duration_s);
+              }}
+            />
+          </div>
         </StepCard>
 
         <StepCard id="step-2" step={2} title={t("step.claim")} done={claimDone}>

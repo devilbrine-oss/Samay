@@ -6,13 +6,13 @@ import {
   FinalResultSchema, JobStatusSchema, MatchResultSchema, ModelInfoSchema, QualityResultSchema,
   ReferenceLatestSchema, ReferenceResultSchema, ReferenceSessionInfoSchema,
   ReferenceStatusSchema, ReportDocumentSchema, ReportManifestSchema, SerialPortSchema,
-  SpectrogramViewSchema, UploadAudioResponseSchema,
+  SpectrogramViewSchema, UploadAudioResponseSchema, CaptureStartSchema, EspMicTakeSchema,
   type AnalysisRun, type AnalysisStartRequest, type DemoScenario, type EditResult,
   type EvidenceManifest, type EvidenceVerify, type ExamineRequest, type ExtractionResult,
   type FinalResult, type JobStatus, type MatchResult, type ModelInfo, type QualityResult,
   type ReferenceLatest, type ReferenceResult, type ReferenceSessionInfo, type ReferenceStatus,
   type ReportDocument, type ReportManifest, type SerialPort, type SpectrogramView,
-  type UploadAudioResponse,
+  type UploadAudioResponse, type EspMicTake,
 } from "@/lib/schemas";
 import * as mocks from "@/lib/mocks";
 
@@ -348,6 +348,22 @@ export async function startSerial(body: { port: string; baud?: number }): Promis
   if (USE_MOCKS) { await mocks.mockDelay(); return mocks.mockSessions()[0]; }
   return request(`/api/reference/serial/start`, ReferenceSessionInfoSchema, {
     method: "POST", headers: mutationHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body),
+  });
+}
+// Live microphone: the device's audio frames arrive only while a session runs.
+export async function startEspCapture(): Promise<void> {
+  if (USE_MOCKS) { await mocks.mockDelay(); return; }
+  await request(`/api/reference/audio/start`, CaptureStartSchema, {
+    method: "POST", headers: mutationHeaders(),
+  });
+}
+export async function stopEspCapture(): Promise<EspMicTake> {
+  if (USE_MOCKS) {
+    await mocks.mockDelay();
+    throw new ApiError(422, "AUDIO_EMPTY", "the device sent no audio frames");
+  }
+  return request(`/api/reference/audio/stop`, EspMicTakeSchema, {
+    method: "POST", headers: mutationHeaders(),
   });
 }
 export async function startTcp(body: { host: string; port: number }): Promise<ReferenceSessionInfo> {
