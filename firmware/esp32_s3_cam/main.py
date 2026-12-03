@@ -34,6 +34,11 @@ FIRMWARE_VER = b"0.2.1-s3"          # 8 bytes
 
 FS_NOMINAL_HZ = 2000
 BLOCK_SAMPLES = 200   # 100 ms per block at 2000 Hz
+
+# The 16 kHz audio is ~32 kB/s on the same link as the reference stream, so the
+# default 115200 baud cannot carry it in real time (a 60 s take arrived as ~10 s).
+# The host must open the port at this rate; CH343 supports 921600.
+UART_BAUD = 921600
 ADC_BITS = 12
 
 # --- Optional INMP441 I2S Microphone (set True when wired to GPIO 41/42/21) ---
@@ -132,7 +137,20 @@ def _init_i2s():
         return None
 
 
+def _raise_stream_baud() -> None:
+    """Run UART0 fast enough to carry 16 kHz audio plus the reference stream."""
+    if UART_BAUD <= 115200:
+        return
+    try:
+        from machine import UART
+
+        UART(0, baudrate=UART_BAUD)
+    except Exception:
+        pass  # stream still runs, just at the old rate
+
+
 def main() -> None:
+    _raise_stream_baud()
     adc = ADC(Pin(ADC_GPIO))
     adc.atten(ADC.ATTN_11DB)
     try:
