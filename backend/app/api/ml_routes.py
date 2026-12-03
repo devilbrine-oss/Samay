@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import io
+import tempfile
+from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, UploadFile
 import numpy as np
 from scipy.io import wavfile
 
+from app.dsp.audio_loader import decode_with_ffmpeg
 from app.dsp.extraction import extract_enf_array
 from app.dsp.types import AudioData
 from app.physics.config import ExtractionConfig
@@ -46,7 +49,18 @@ async def hybrid_analyze_audio(
             else:
                 samples = arr.astype(np.float64)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=400, detail=f"Could not decode audio: {type(exc).__name__}") from exc
+        # Fall back to ffmpeg for .mp3 / .m4a / .ogg / compressed containers when available.
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                suffix = Path(file.filename or "upload.bin").suffix or ".bin"
+                src = Path(td) / f"in{suffix}"
+                out = Path(td) / "out.wav"
+                src.write_bytes(raw)
+                decode_with_ffmpeg(src, out)
+                import soundfile as sf  # type: ignore[import-not-found]
+                samples, fs_hz = sf.read(str(out), dtype="float64", always_2d=False)
+        except Exception as ff_exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail=f"Could not decode audio: {type(exc).__name__}") from ff_exc
 
     mono = np.mean(samples, axis=1) if np.asarray(samples).ndim > 1 else np.asarray(samples, dtype=np.float64)
     duration_s = len(mono) / float(fs_hz) if fs_hz > 0 else 0.0
