@@ -150,6 +150,9 @@ def _raise_stream_baud() -> None:
 
 
 def main() -> None:
+    # Brief 115200-baud grace window on boot so Thonny/REPL can interrupt if needed
+    # before UART0 switches to 921600 baud (still well inside SAMAY's 5s HELLO timeout).
+    time.sleep_ms(2000)
     _raise_stream_baud()
     adc = ADC(Pin(ADC_GPIO))
     adc.atten(ADC.ATTN_11DB)
