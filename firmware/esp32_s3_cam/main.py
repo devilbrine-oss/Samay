@@ -3,7 +3,8 @@
 Implements SAMAY serial/TCP binary frame protocol v1 (CONTRACT v1.1):
   - HELLO (type 4) on startup and periodically
   - REF_BLOCK (type 1): 200 x uint16 LE 12-bit ADC samples @ 2000 Hz
-  - AUDIO_BLOCK (type 3): optional INMP441 I2S 16-bit PCM @ 16000 Hz
+  - AUDIO_BLOCK (type 3): optional INMP441 I2S PCM @ 16000 Hz, sent as int16
+    (read as 32-bit slots and shifted down, because the INMP441 is 24-bit)
   - HEARTBEAT (type 2): every 1.0 s
   - CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)
 
@@ -36,7 +37,7 @@ BLOCK_SAMPLES = 200   # 100 ms per block at 2000 Hz
 ADC_BITS = 12
 
 # --- Optional INMP441 I2S Microphone (set True when wired to GPIO 41/42/21) ---
-ENABLE_I2S_AUDIO = False
+ENABLE_I2S_AUDIO = True
 I2S_SCK_GPIO = 41
 I2S_WS_GPIO = 42
 I2S_SD_GPIO = 21
@@ -122,10 +123,10 @@ def _init_i2s():
             ws=Pin(I2S_WS_GPIO),
             sd=Pin(I2S_SD_GPIO),
             mode=I2S.RX,
-            bits=16,
+            bits=32,  # INMP441 delivers 24-bit data in 32-bit slots
             format=I2S.MONO,
             rate=AUDIO_FS_HZ,
-            ibuf=AUDIO_BLOCK_SAMPLES * 4,
+            ibuf=AUDIO_BLOCK_SAMPLES * 8,
         )
     except Exception:
         return None
@@ -142,6 +143,7 @@ def main() -> None:
     led = Pin(LED_GPIO, Pin.OUT) if LED_GPIO is not None else None
     i2s = _init_i2s()
     audio_buf = bytearray(AUDIO_BLOCK_SAMPLES * 2) if i2s is not None else None
+    audio_raw = bytearray(AUDIO_BLOCK_SAMPLES * 4) if i2s is not None else None
 
     clock = UnwrappedClock()
     boot_ms = time.ticks_ms()
@@ -235,10 +237,21 @@ def main() -> None:
                 if led is not None and (blocks_sent % 5 == 0):
                     led.value(1 - led.value())
 
-            if i2s is not None and audio_buf is not None:
-                n_read = i2s.readinto(audio_buf)
+            if i2s is not None and audio_buf is not None and audio_raw is not None:
+                n_read = i2s.readinto(audio_raw)
                 if n_read and n_read > 0:
-                    n_samp = n_read // 2
+                    n_samp = n_read // 4
+                    # 24-bit sample left-justified in a 32-bit slot -> int16.
+                    vals = struct.unpack_from("<%di" % n_samp, audio_raw, 0)
+                    for i in range(n_samp):
+                        v = vals[i] >> 16
+                        if v > 32767:
+                            v = 32767
+                        elif v < -32768:
+                            v = -32768
+                        pos = i * 2
+                        audio_buf[pos] = v & 0xFF
+                        audio_buf[pos + 1] = (v >> 8) & 0xFF
                     a_hdr = struct.pack(
                         "<IQHIBBQ",
                         audio_seq,
@@ -249,7 +262,7 @@ def main() -> None:
                         0,
                         clock.now_us(),
                     )
-                    out.write(pack_frame(T_AUDIO_BLOCK, a_hdr + audio_buf[:n_read]))
+                    out.write(pack_frame(T_AUDIO_BLOCK, a_hdr + audio_buf[: n_samp * 2]))
                     audio_seq += 1
                     audio_samples_total += n_samp
 
