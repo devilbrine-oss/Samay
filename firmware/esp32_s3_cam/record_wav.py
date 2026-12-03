@@ -58,7 +58,7 @@ def record() -> None:
         bits=32,
         format=I2S.MONO,
         rate=SAMPLE_RATE,
-        ibuf=chunk_samples * 8,
+        ibuf=chunk_samples * 16,
     )
 
     total_samples_target = SAMPLE_RATE * DURATION_S
